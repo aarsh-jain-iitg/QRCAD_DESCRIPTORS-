@@ -53,9 +53,13 @@ python -m pip install -r requirements.txt     # Python >= 3.11 (tested on 3.14, 
 
 ## Web app
 ```bash
-python app.py      # opens http://127.0.0.1:5000
+python app.py      # opens http://127.0.0.1:5000  (--no-browser to skip opening it)
 ```
-Add datasets (folder of `class/part.stl`, STL files or zip) → cache builds in the background → drop one STL to search. Each of the top-10 hits shows the descriptors that make it similar (green), those where it differs (red), and all 15 per-descriptor z-scores.
+The QRCAD retrieval platform (sidebar: Home, Database, Search, Batch, History):
+- **Database**: add any folder of STL files on this computer (type the path or Browse…). Each database has its own cache in `cache/db/<id>/`; Build / Rebuild shows live progress and only processes new or changed files; Check Cache tells you if the folder or the settings changed; Select makes it the active database. Remove only unregisters it (the folder is never touched).
+- **Search**: drop one STL → timing / size statistics, side-by-side 3D viewers (query vs any result, independent cameras, zoom / fullscreen / wireframe), ranked results with downloads, and a details drawer showing which of the 15 descriptors make the part match.
+- **Batch**: pick a folder of STL files → each part's best matches (parallel extraction), retry failed parts, export CSV or PDF.
+- **History**: past searches are saved (`cache/app/`) and can be reopened without searching again.
 
 ## Usage
 ```bash
@@ -122,7 +126,7 @@ A warm single-process query costs ≈0.5–2 s of extraction and ~1 ms of search
 | File | Purpose |
 |---|---|
 | `main.py` | Run from the command line: update the saved results, search for one part, write the report (`--eval` also scores the search) |
-| `app.py`, `static/index.html` | Web app: upload parts, search, see why parts match |
+| `app.py`, `static/index.html` | Web app: folder databases, single and batch search, 3D comparison, history |
 | `src/config.toml` | All settings (which datasets, search method, every descriptor setting) |
 | `src/config.py` | Reads the settings and stops with a clear message if one is wrong |
 | `src/preprocessing.py` | Loads an STL and cleans it up (fixes gaps, picks surface points, finds size and main axes) |
@@ -174,5 +178,6 @@ A warm single-process query costs ≈0.5–2 s of extraction and ~1 ms of search
 | 2026-10-15 | Added `cosine_table.py` (double-clickable A/B cosine table per descriptor); regenerated `outputs/descriptor_ss` with the current descriptors |
 | 2026-10-21 | Descriptors: plain-language comments and docstrings in all 15 descriptor files + `base.py` / `__init__.py` (no code change, AST-identical). `SENDING/` and `SENDING.zip` removed from the repo (kept locally, git-ignored) |
 | 2026-10-29 | Recheck of all 15 descriptors on 120 `small_set` files. Curvature v2: far-skin neighbours of thin walls are dropped from the patch instead of marking a sharp edge (a 2 mm plate gave an empty vector; 37/120 files lost > 10 % of samples). T1 v2: sealed surfaces are hollows by volume sign alone (tiny voids were counted as pieces in 38/120 files). Regression test `test_thin_wall_and_micro_void` |
+| 2026-10-29 | Web app rebuilt as the full QRCAD retrieval platform (0703 demo): folder databases with per-database caches, live build progress, cache check, active database, single search with statistics, 3D comparison and details drawer, batch search with retry and CSV/PDF export, persistent history. `build(progress=...)` callback and `rank_vectors()` in the orchestrator. `tests/test_app.py` |
 | 2026-10-21 | README: plain-language "What This Does" and a new "The 15 Descriptors, in Plain Words" table (what each measures, what it tells apart, example test pair) |
 | 2026-10-21 | README: File Map and Physics / Domain Assumptions rewritten in plain language |

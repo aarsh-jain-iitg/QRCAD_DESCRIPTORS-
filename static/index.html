@@ -1,220 +1,634 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>QRCAD Part Search</title>
+<title>QRCAD Retrieval Platform</title>
 <style>
-:root{--bg:#f3f4fb;--card:rgba(255,255,255,.88);--fg:#141a2e;--mut:#66708a;--line:#e3e6f2;--acc:#5b5bf0;--acc2:#8b5cf6;--good:#12a05c;--bad:#e5484d;--warn:#d98a0b;--inset:#eef0f9;--shadow:0 1px 2px rgba(20,26,60,.06),0 10px 30px -12px rgba(20,26,60,.18);--vbg:radial-gradient(circle at 50% 35%,#fff,#e6e9f7)}
-@media(prefers-color-scheme:dark){:root{--bg:#0c0f1f;--card:rgba(24,28,50,.86);--fg:#e8ebf7;--mut:#8f9ab8;--line:#2a3050;--acc:#7c7cff;--acc2:#a78bfa;--good:#3fd08a;--bad:#ff6b70;--warn:#f0b13a;--inset:#141832;--shadow:0 1px 2px rgba(0,0,0,.4),0 14px 34px -14px rgba(0,0,0,.6);--vbg:radial-gradient(circle at 50% 35%,#2b3260,#12162c)}}
-*{box-sizing:border-box}
-body{margin:0;font:14px/1.5 Inter,system-ui,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg);min-height:100vh;
- background-image:radial-gradient(900px 420px at 8% -10%,color-mix(in srgb,var(--acc) 16%,transparent),transparent),radial-gradient(800px 380px at 100% 0,color-mix(in srgb,var(--acc2) 14%,transparent),transparent);background-attachment:fixed}
-header{position:sticky;top:0;z-index:5;padding:14px 28px;display:flex;gap:14px;align-items:center;border-bottom:1px solid var(--line);background:var(--card);backdrop-filter:blur(14px)}
-.logo{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(135deg,var(--acc),var(--acc2));box-shadow:0 6px 16px -6px var(--acc)}
-.logo svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:1.8;stroke-linejoin:round}
-header h1{font-size:18px;margin:0;letter-spacing:-.01em}header p{margin:0;color:var(--mut);font-size:12.5px}
-main{display:grid;grid-template-columns:330px 1fr;gap:22px;padding:24px 28px;max-width:1560px;margin:auto;align-items:start}
-aside{position:sticky;top:84px}
-@media(max-width:940px){main{grid-template-columns:1fr}aside{position:static}}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:18px;box-shadow:var(--shadow);backdrop-filter:blur(8px)}
-.panel h2{font-size:11.5px;text-transform:uppercase;letter-spacing:.09em;color:var(--mut);margin:0 0 12px;font-weight:650}
-button,.btn{background:linear-gradient(135deg,var(--acc),var(--acc2));color:#fff;border:0;border-radius:10px;padding:8px 14px;cursor:pointer;font:inherit;font-weight:550;box-shadow:0 4px 12px -5px var(--acc);transition:transform .12s,box-shadow .12s,filter .12s}
-button:hover,.btn:hover{transform:translateY(-1px);filter:brightness(1.06)}button:active,.btn:active{transform:none}
-button.ghost,.btn.ghost{background:transparent;color:var(--fg);border:1px solid var(--line);box-shadow:none}
-button.ghost:hover,.btn.ghost:hover{background:var(--inset)}button:disabled{opacity:.5;cursor:default}
-input[type=text]{width:100%;padding:9px 11px;border:1px solid var(--line);border-radius:10px;background:var(--inset);color:var(--fg);font:inherit;outline:0;transition:border-color .12s,box-shadow .12s}
-input[type=text]:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 22%,transparent)}
-.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
-.ds{display:flex;justify-content:space-between;align-items:center;padding:9px 11px;margin-bottom:7px;border:1px solid var(--line);border-radius:12px;background:var(--inset)}
-.ds b{display:block}.ds small{color:var(--mut)}.x{color:var(--mut);background:none;border:0;cursor:pointer;font-size:15px;box-shadow:none;padding:4px 8px;border-radius:8px}.x:hover{color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent);transform:none}
-.mut{color:var(--mut)}code{background:var(--inset);padding:1px 6px;border-radius:6px;font-size:12px}
-.drop{border:2px dashed color-mix(in srgb,var(--acc) 40%,var(--line));border-radius:16px;padding:30px 20px;text-align:center;cursor:pointer;background:color-mix(in srgb,var(--acc) 5%,transparent);transition:all .15s}
-.drop:hover,.drop.over{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent);transform:scale(1.005)}
-.drop svg{width:34px;height:34px;stroke:var(--acc);fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;margin-bottom:6px}
-.drop b{font-size:15px}.drop small{display:block;color:var(--mut)}
-.status{padding:10px 12px;border-radius:12px;background:var(--inset);font-size:12.5px;margin-top:12px;white-space:pre-wrap;border-left:3px solid var(--acc)}
-.status.err{color:var(--bad);border-left-color:var(--bad)}
-.spin{display:inline-block;width:13px;height:13px;border:2px solid var(--line);border-top-color:var(--acc);border-radius:50%;animation:s .9s linear infinite;vertical-align:-2px;margin-right:7px}
-@keyframes s{to{transform:rotate(360deg)}}@keyframes up{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
-.qwrap{display:grid;grid-template-columns:270px 1fr;gap:20px;align-items:start}
-@media(max-width:720px){.qwrap{grid-template-columns:1fr}}
-.v{height:200px;border-radius:12px;background:var(--vbg);overflow:hidden;display:grid;place-items:center;color:var(--mut);font-size:12px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(400px,1fr));gap:18px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;box-shadow:var(--shadow);animation:up .35s both;transition:transform .15s,box-shadow .15s}
-.card:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(20,26,60,.08),0 18px 38px -14px rgba(20,26,60,.28)}
-.card .v{height:190px}.hd{display:flex;gap:10px;align-items:center;margin:12px 2px 2px}
-.rank{width:32px;height:32px;flex:none;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff;background:linear-gradient(135deg,var(--acc),var(--acc2))}
-.card:nth-child(1) .rank{background:linear-gradient(135deg,#f5b301,#ff8a00)}
-.title{flex:1;min-width:0}.title b{font-size:15px;text-transform:capitalize}.title .mut{font-size:11.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.badge{font-size:10.5px;border-radius:99px;padding:2px 9px;background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good);margin-left:7px;font-weight:650;vertical-align:1px}
-.score{text-align:right;font-size:12px;color:var(--mut);min-width:70px}.score b{display:block;font-size:15px;color:var(--fg)}
-.meter{height:5px;border-radius:99px;background:var(--inset);margin:8px 2px 4px;overflow:hidden}.meter i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--acc),var(--acc2))}
-.why{font-size:13px;margin:9px 2px 0}.why b{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.07em;margin-bottom:3px}.why b.g{color:var(--good)}.why b.r{color:var(--bad)}
-.chip{display:inline-block;border-radius:99px;padding:2px 10px;margin:2px 4px 2px 0;font-size:12px;cursor:help;font-weight:550;border:1px solid transparent}
-.chip small{opacity:.75;font-weight:450}
-.chip.g{background:color-mix(in srgb,var(--good) 13%,transparent);color:var(--good)}.chip.r{background:color-mix(in srgb,var(--bad) 13%,transparent);color:var(--bad)}
-details{margin:10px 2px 2px;border-top:1px solid var(--line);padding-top:8px}details summary{cursor:pointer;color:var(--mut);font-weight:550;list-style:none}details summary::-webkit-details-marker{display:none}
-details summary::before{content:"\25B8";display:inline-block;margin-right:6px;transition:transform .15s}details[open] summary::before{transform:rotate(90deg)}
-.bars{display:grid;grid-template-columns:86px 1fr 74px;gap:5px 10px;align-items:center;font-size:12px;margin-top:8px}
-.bar{height:9px;background:var(--inset);border-radius:99px;position:relative;overflow:hidden}.bar i{position:absolute;top:0;bottom:0;border-radius:99px;opacity:.92}
-.empty{text-align:center;padding:54px 20px;color:var(--mut)}.empty svg{width:56px;height:56px;stroke:var(--acc);fill:none;stroke-width:1.3;margin-bottom:8px;opacity:.7}.empty h3{color:var(--fg);margin:0 0 4px}
-.stat{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}.stat span{background:var(--inset);border:1px solid var(--line);border-radius:99px;padding:3px 11px;font-size:12px;color:var(--mut)}
-.insight{margin:8px 0;padding:10px 12px;border-radius:12px;background:var(--inset);font-size:13px}.insight b{color:var(--fg)}
+:root{--bg:#f4f6fa;--card:#fff;--fg:#111827;--mut:#6b7280;--line:#e5e7eb;--soft:#f9fafb;--acc:#dc1f26;--acc-soft:#fdecee;--acc-ink:#b4141b;
+ --good:#059669;--good-soft:#e7f8f1;--warn:#c2700a;--warn-soft:#fdf3e4;--info:#2563eb;--info-soft:#eaf1fe;--bad:#dc2626;
+ --shadow:0 1px 2px rgba(17,24,39,.05),0 8px 24px -14px rgba(17,24,39,.18);--vbg:linear-gradient(180deg,#fbfcfe,#eef1f6);--qedge:#2443d6;--medge:#e8780c}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0d1017;--card:#161a23;--fg:#e8eaf0;--mut:#9099ab;--line:#272c38;--soft:#1b2029;--acc:#f0444a;--acc-soft:#3a1a1d;--acc-ink:#ff8a8e;
+ --good:#34d399;--good-soft:#11291f;--warn:#f0b13a;--warn-soft:#2d2412;--info:#60a5fa;--info-soft:#14223a;--bad:#f87171;--shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -14px rgba(0,0,0,.6);--vbg:linear-gradient(180deg,#1c212c,#12151c);--qedge:#7d93ff;--medge:#ff9a3d}}
+:root[data-theme=dark]{--bg:#0d1017;--card:#161a23;--fg:#e8eaf0;--mut:#9099ab;--line:#272c38;--soft:#1b2029;--acc:#f0444a;--acc-soft:#3a1a1d;--acc-ink:#ff8a8e;
+ --good:#34d399;--good-soft:#11291f;--warn:#f0b13a;--warn-soft:#2d2412;--info:#60a5fa;--info-soft:#14223a;--bad:#f87171;--shadow:0 1px 2px rgba(0,0,0,.4),0 10px 28px -14px rgba(0,0,0,.6);--vbg:linear-gradient(180deg,#1c212c,#12151c);--qedge:#7d93ff;--medge:#ff9a3d}
+*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
+body{margin:0;font:14px/1.5 Inter,system-ui,"Segoe UI",Roboto,sans-serif;color:var(--fg);background:var(--bg);min-height:100vh}
+button{font:inherit;cursor:pointer}a{color:inherit}
+svg.i{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+header{position:sticky;top:0;z-index:20;height:60px;display:flex;align-items:center;gap:12px;padding:0 20px;background:var(--card);border-bottom:1px solid var(--line)}
+.brand b{display:block;font-size:20px;font-weight:800;letter-spacing:-.02em;line-height:1}.brand small{font-size:9.5px;letter-spacing:.14em;color:var(--mut);font-weight:600}
+header .sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:99px;padding:5px 12px;font-size:12px;font-weight:650;border:1px solid transparent;white-space:nowrap}
+.pill::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+.pill.ok{background:var(--good-soft);color:var(--good);border-color:color-mix(in srgb,var(--good) 25%,transparent)}
+.pill.warn{background:var(--warn-soft);color:var(--warn);border-color:color-mix(in srgb,var(--warn) 25%,transparent)}
+.pill.info{background:var(--info-soft);color:var(--info)}.pill.off{background:var(--soft);color:var(--mut);border-color:var(--line)}
+.iconbtn{width:36px;height:36px;display:grid;place-items:center;border-radius:10px;border:1px solid transparent;background:none;color:var(--mut)}
+.iconbtn:hover{background:var(--soft);color:var(--fg);border-color:var(--line)}
+nav{position:fixed;top:72px;left:12px;bottom:12px;width:64px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 6px;display:flex;flex-direction:column;gap:6px;box-shadow:var(--shadow);z-index:10}
+nav button{display:flex;flex-direction:column;align-items:center;gap:3px;padding:9px 0;border:0;border-radius:10px;background:none;color:var(--mut);font-size:10.5px;position:relative}
+nav button:hover{background:var(--soft);color:var(--fg)}
+nav button.on{color:var(--acc);background:var(--acc-soft);font-weight:650}nav button.on::before{content:"";position:absolute;left:-7px;top:10px;bottom:10px;width:3px;border-radius:3px;background:var(--acc)}
+nav svg.i{width:20px;height:20px}
+main{margin-left:88px;padding:28px 32px 60px;max-width:1260px}
+@media(min-width:1500px){main{margin-left:auto;margin-right:auto}}
+h1{font-size:26px;margin:0;letter-spacing:-.02em}.sub{color:var(--mut);margin:2px 0 22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;box-shadow:var(--shadow);margin-bottom:18px}
+.card>h2,.card .hd h2{font-size:17px;margin:0;letter-spacing:-.01em}.card .hd{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}.card .hd .sp{flex:1}
+.card .hd p{margin:0;color:var(--mut);font-size:13px;width:100%}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:7px;border-radius:9px;padding:8px 14px;font-weight:600;font-size:13px;border:1px solid var(--line);background:var(--card);color:var(--fg);transition:background .12s,border-color .12s,transform .1s;white-space:nowrap;text-decoration:none}
+.btn:hover{background:var(--soft)}.btn:active{transform:translateY(1px)}.btn svg.i{width:15px;height:15px}
+.btn.pri{background:var(--acc);border-color:var(--acc);color:#fff}.btn.pri:hover{filter:brightness(1.07);background:var(--acc)}
+.btn.danger{color:var(--bad);border-color:color-mix(in srgb,var(--bad) 35%,var(--line))}.btn.danger:hover{background:color-mix(in srgb,var(--bad) 8%,transparent)}
+.btn.block{width:100%;padding:11px}.btn:disabled{opacity:.5;cursor:default;transform:none;filter:none}
+.btn.sm{padding:5px 10px;font-size:12px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:18px}.grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.welcome{background:linear-gradient(120deg,var(--acc-soft),color-mix(in srgb,var(--acc-soft) 40%,var(--card)));border-color:color-mix(in srgb,var(--acc) 15%,var(--line))}
+.welcome h2{font-size:19px!important}.welcome p{margin:6px 0 0;color:var(--mut)}
+.statrow{display:flex;justify-content:space-between;align-items:center;padding:11px 12px;border:1px solid var(--line);border-radius:10px;margin-top:8px;font-size:13px}
+.statrow span{color:var(--mut)}.statrow b.g{color:var(--good)}.statrow b.w{color:var(--warn)}.statrow b.m{color:var(--mut);font-weight:500}.statrow b.i{color:var(--info)}
+.empty{text-align:center;padding:22px 10px;color:var(--mut)}.empty b{display:block;color:var(--fg);margin-bottom:2px}
+.qa{cursor:pointer;transition:transform .15s,box-shadow .15s;margin:0}.qa:hover{transform:translateY(-2px);box-shadow:0 2px 4px rgba(17,24,39,.06),0 16px 30px -16px rgba(17,24,39,.3)}
+.qa .ic{width:36px;height:36px;border-radius:9px;display:grid;place-items:center;background:var(--acc-soft);color:var(--acc);margin-bottom:12px}
+.qa h3{margin:0 0 4px;font-size:16px}.qa p{margin:0;color:var(--mut);font-size:12.5px}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:11.5px;color:var(--mut);word-break:break-all}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.tag{border-radius:99px;padding:2px 10px;font-size:11.5px;font-weight:600;background:var(--soft);border:1px solid var(--line)}
+.tag.g{background:var(--good-soft);color:var(--good);border-color:transparent}.tag.w{background:var(--warn-soft);color:var(--warn);border-color:transparent}.tag.r{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad);border-color:transparent}.tag.i{background:var(--info-soft);color:var(--info);border-color:transparent}
+.db{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:12px;transition:border-color .15s,background .15s}
+.db.active{border-color:color-mix(in srgb,var(--acc) 45%,var(--line));background:color-mix(in srgb,var(--acc-soft) 55%,var(--card))}
+.db h3{margin:0;font-size:15px}.db .meta{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0}
+.lbl{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--mut);font-weight:650}
+.cs{font-size:17px;font-weight:600;margin-top:2px}.cs.g{color:var(--good)}.cs.w{color:var(--warn)}.cs.i{color:var(--info)}.cs.r{color:var(--bad)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.prog{margin-top:14px;border-top:1px solid var(--line);padding-top:12px;font-size:12.5px;color:var(--mut)}
+.bar{height:6px;background:var(--soft);border:1px solid var(--line);border-radius:99px;overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--acc);border-radius:99px;transition:width .4s}
+.newdb{border:1px dashed color-mix(in srgb,var(--acc) 40%,var(--line));border-radius:12px;padding:14px;margin-top:12px;background:var(--soft)}
+.field{display:flex;gap:8px;margin-top:8px;flex-wrap:wrap}.field input{flex:1;min-width:180px}
+input[type=text],select{padding:8px 11px;border:1px solid var(--line);border-radius:9px;background:var(--card);color:var(--fg);font:inherit;outline:0}
+input[type=text]:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}
+.recent{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;margin-top:8px}
+.recent>div{flex:1;min-width:0}.recent small{color:var(--mut);font-size:12px}
+.drop{position:relative;border:2px dashed color-mix(in srgb,var(--acc) 55%,var(--line));border-radius:14px;padding:38px 20px;text-align:center;cursor:pointer;overflow:hidden;transition:background .15s,border-color .15s;
+ background:linear-gradient(115deg,transparent 30%,color-mix(in srgb,var(--acc) 7%,transparent) 50%,transparent 70%),var(--card)}
+.drop:hover,.drop.over{background-color:var(--acc-soft)}.drop.has{border-style:solid;border-color:var(--good);background:linear-gradient(115deg,transparent 30%,color-mix(in srgb,var(--acc) 6%,transparent) 50%,transparent 70%),var(--good-soft)}
+.drop svg.i{width:26px;height:26px;color:var(--mut)}.drop b{display:block;font-size:17px;margin-top:6px}.drop .s1{color:var(--mut)}.drop .s2{color:var(--mut);font-size:12px}
+.drop .fn{margin-top:10px;color:var(--acc);font-weight:700;word-break:break-all}
+.opts{display:flex;align-items:center;gap:10px;margin:14px 0;flex-wrap:wrap;color:var(--mut);font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+.tile{border:1px solid var(--line);border-radius:10px;padding:12px 14px}.tile .lbl{font-size:10px}.tile b{display:block;font-size:24px;font-weight:650;letter-spacing:-.02em;margin-top:2px}.tile b small{font-size:13px;color:var(--mut);font-weight:500;margin-left:1px}
+.note{background:var(--info-soft);border:1px solid color-mix(in srgb,var(--info) 18%,var(--line));border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:14px}
+.vlabel{font-size:11px;letter-spacing:.08em;text-transform:uppercase;font-weight:650;color:var(--mut);margin:0 0 8px;display:flex;align-items:center;gap:6px}
+.vlabel::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--c)}
+.viewer{position:relative;height:380px;border:1px solid var(--line);border-radius:12px;background:var(--vbg);overflow:hidden}
+.viewer canvas{display:block;width:100%!important;height:100%!important;touch-action:none}
+.viewer .msg{position:absolute;inset:0;display:grid;place-items:center;color:var(--mut);font-size:13px;pointer-events:none}
+.vtools{position:absolute;top:12px;right:12px;display:flex;gap:2px;background:color-mix(in srgb,var(--card) 92%,transparent);border:1px solid var(--line);border-radius:99px;padding:3px;box-shadow:var(--shadow)}
+.vtools button{width:30px;height:30px;border:0;border-radius:50%;background:none;color:var(--mut);display:grid;place-items:center}.vtools button:hover{background:var(--soft);color:var(--fg)}.vtools button.on{color:var(--acc)}
+.vtools svg.i{width:16px;height:16px}
+.viewing{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:14px}.viewing b{display:block;font-weight:600;word-break:break-all}
+.results .row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);cursor:pointer;transition:background .12s;position:relative}
+.results .row:hover{background:var(--soft)}.results .row.sel{background:var(--acc-soft)}.results .row.sel::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--acc)}
+.rk{width:28px;height:28px;flex:none;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:12.5px;background:var(--soft);color:var(--mut);border:1px solid var(--line)}
+.row:first-child .rk{background:var(--acc);color:#fff;border-color:var(--acc)}
+.rn{flex:1;min-width:0}.rn b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rn small{color:var(--mut);font-size:12px}
+.sc{width:150px;flex:none;font-size:12px;color:var(--mut);text-align:right}.sc b{color:var(--fg);font-size:14px}
+.sc .bar{height:5px;margin-top:4px}
+.count{font-size:12px;color:var(--mut);border:1px solid var(--line);border-radius:99px;padding:2px 10px}
+.brow{border:1px solid var(--line);border-radius:12px;margin-top:10px;overflow:hidden}
+.brow .head{display:flex;align-items:center;gap:12px;padding:12px 14px;cursor:pointer}.brow .head:hover{background:var(--soft)}
+.brow .chev{transition:transform .15s;color:var(--mut)}.brow.open .chev{transform:rotate(90deg)}
+.brow .body{display:none;border-top:1px solid var(--line);padding:6px 14px 10px 50px}.brow.open .body{display:block}
+.brow .body div{display:flex;gap:10px;align-items:center;padding:5px 0;font-size:13px}.brow .body div span:first-child{color:var(--mut);width:22px}.brow .body div span:nth-child(2){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.timeline{position:relative;padding-left:24px}.timeline::before{content:"";position:absolute;left:6px;top:16px;bottom:16px;width:2px;background:color-mix(in srgb,var(--acc) 50%,var(--line));border-radius:2px}
+.hitem{position:relative;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-top:12px;display:flex;gap:12px;align-items:flex-end;flex-wrap:wrap}
+.hitem::before{content:"";position:absolute;left:-23px;top:20px;width:10px;height:10px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 3px var(--bg)}
+.hitem>div{flex:1;min-width:200px}.hitem small{color:var(--mut);font-size:12px}.hitem b{display:block;font-size:15px;margin:2px 0}
+.hitem .t{color:var(--mut);font-size:13px}
+.drawer-bg{position:fixed;inset:0;background:rgba(15,18,28,.35);backdrop-filter:blur(3px);z-index:40;opacity:0;pointer-events:none;transition:opacity .2s}
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(440px,100vw);background:var(--card);border-left:1px solid var(--line);z-index:41;transform:translateX(100%);transition:transform .25s;display:flex;flex-direction:column}
+.dopen .drawer{transform:none}.dopen .drawer-bg{opacity:1;pointer-events:auto}
+.drawer .dh{display:flex;align-items:center;padding:18px 20px;border-bottom:1px solid var(--line)}.drawer .dh h2{flex:1;margin:0;font-size:17px}
+.drawer .db2{padding:18px 20px;overflow:auto;flex:1}
+.drawer .fname{font-size:18px;font-weight:700;word-break:break-all;margin-bottom:14px}
+.kv{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;padding:14px 0;border-top:1px solid var(--line)}.kv div b{display:block;font-weight:600;font-size:14px;word-break:break-all}
+.why{margin-top:16px;border-top:1px solid var(--line);padding-top:14px}.why h3{margin:0 0 6px;font-size:14px}.why p{margin:0 0 8px;color:var(--mut);font-size:12px}
+.dchip{display:inline-block;border-radius:99px;padding:2px 10px;margin:2px 4px 2px 0;font-size:12px;font-weight:600;cursor:help}
+.dchip.g{background:var(--good-soft);color:var(--good)}.dchip.r{background:color-mix(in srgb,var(--bad) 12%,transparent);color:var(--bad)}
+.dbars{display:grid;grid-template-columns:96px 1fr 44px;gap:6px 10px;align-items:center;font-size:12px;margin-top:10px}
+.dbars .bar{margin:0;height:8px}.dbars span:nth-child(3n){text-align:right;color:var(--mut);font-variant-numeric:tabular-nums}
+.modal-bg{position:fixed;inset:0;background:rgba(15,18,28,.4);backdrop-filter:blur(3px);z-index:50;display:none;place-items:center;padding:16px}
+.modal-bg.show{display:grid}.modal{background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:620px;width:100%;max-height:85vh;overflow:auto;padding:22px;box-shadow:var(--shadow)}
+.modal h2{margin:0 0 10px;font-size:18px}.modal h3{font-size:14px;margin:16px 0 6px}.modal p,.modal li{color:var(--mut);font-size:13px}.modal table{width:100%;border-collapse:collapse;font-size:12.5px}.modal td{padding:5px 6px;border-top:1px solid var(--line);vertical-align:top}.modal td:first-child{font-weight:600;white-space:nowrap}
+.toasts{position:fixed;top:72px;right:16px;z-index:60;display:flex;flex-direction:column;gap:8px;width:min(340px,calc(100vw - 32px))}
+.toast{display:flex;gap:8px;align-items:flex-start;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--info);border-radius:10px;padding:11px 12px;box-shadow:var(--shadow);font-size:13px;animation:tin .2s}
+.toast.ok{border-left-color:var(--good)}.toast.warn{border-left-color:var(--warn)}.toast.err{border-left-color:var(--bad)}.toast span{flex:1}.toast button{border:0;background:none;color:var(--mut);padding:0 2px}
+@keyframes tin{from{opacity:0;transform:translateX(16px)}}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid color-mix(in srgb,currentColor 30%,transparent);border-top-color:currentColor;border-radius:50%;animation:s .8s linear infinite}
+@keyframes s{to{transform:rotate(360deg)}}
+.page{display:none}.page.on{display:block;animation:pin .2s}@keyframes pin{from{opacity:0;transform:translateY(4px)}}
+.link{background:none;border:0;color:var(--acc);font-weight:600;padding:0;text-decoration:underline;text-underline-offset:2px}
+.sum{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:4px}
+@media(max-width:1100px){.tiles{grid-template-columns:repeat(3,1fr)}.grid4{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:760px){
+ header{padding:0 16px}nav{top:auto;left:0;right:0;bottom:0;width:auto;height:62px;flex-direction:row;border-radius:0;border-width:1px 0 0;padding:4px 6px;justify-content:space-around}
+ nav button{flex:1}nav button.on::before{left:20%;right:20%;top:-5px;bottom:auto;width:auto;height:3px}
+ main{margin-left:0;padding:20px 16px 90px}.grid2{grid-template-columns:1fr}.tiles{grid-template-columns:repeat(2,1fr)}
+ .viewer{height:300px}.db .meta{grid-template-columns:1fr}.sc{width:90px}.brow .body{padding-left:14px}h1{font-size:22px}}
 </style></head><body>
-<header><div class="logo"><svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></div><div><h1>QRCAD Part Search</h1><p>15-descriptor CAD retrieval · add datasets, search a part, see why matches match</p></div></header>
+<header>
+ <div class="brand"><b>QRCAD</b><small>CAD RETRIEVAL PLATFORM</small></div><div class="sp"></div>
+ <span class="pill off" id="pill">No Database</span>
+ <button class="iconbtn" id="btnSettings" title="Settings" aria-label="Settings"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+ <button class="iconbtn" id="btnHelp" title="Help" aria-label="Help"><svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></button>
+</header>
+<nav id="nav">
+ <button data-p="home"><svg class="i" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Home</button>
+ <button data-p="database"><svg class="i" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3"/></svg>Database</button>
+ <button data-p="search"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Search</button>
+ <button data-p="batch"><svg class="i" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>Batch</button>
+ <button data-p="history"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></svg>History</button>
+</nav>
 <main>
-<aside>
-  <div class="panel"><h2>Datasets</h2>
-    <div id="datasets" class="mut">loading…</div>
-    <div class="row">
-      <label class="btn">Add folder<input id="pickDir" type="file" webkitdirectory multiple hidden></label>
-      <label class="btn ghost" style="color:var(--fg)">Add STL / zip<input id="pickFiles" type="file" accept=".stl,.zip" multiple hidden></label>
+ <!-- HOME -->
+ <section class="page" id="p-home">
+  <h1>Dashboard</h1><p class="sub">Your CAD retrieval command center</p>
+  <div class="card welcome"><h2>Welcome to QRCAD</h2><p>Training-free 3D shape retrieval for mechanical engineering workflows · 15 shape descriptors per part</p></div>
+  <div class="grid2">
+   <div class="card" style="margin:0"><h2>Current Database</h2><div id="homeDb"></div></div>
+   <div class="card" style="margin:0"><h2>Application Status</h2><div id="homeStatus"></div></div>
+  </div>
+  <h2 style="font-size:18px;margin:28px 0 12px">Quick Actions</h2>
+  <div class="grid4">
+   <div class="card qa" data-go="search"><div class="ic"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg></div><h3>Single Search</h3><p>Upload one STL and find similar shapes with 3D preview</p></div>
+   <div class="card qa" data-go="batch"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7z"/></svg></div><h3>Batch Search</h3><p>Process an entire folder of models at once</p></div>
+   <div class="card qa" data-go="database"><div class="ic"><svg class="i" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/></svg></div><h3>Database Manager</h3><p>Create, index, and manage your model libraries</p></div>
+   <div class="card qa" data-go="history"><div class="ic"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></div><h3>History</h3><p>Review and reopen your recent searches</p></div>
+  </div>
+  <div class="card" style="margin-top:18px"><div class="hd"><h2>Recent Searches</h2><span class="sp"></span><button class="btn sm" data-go="history">View all</button></div><div id="homeHist"></div></div>
+ </section>
+
+ <!-- DATABASE -->
+ <section class="page" id="p-database">
+  <h1>Databases</h1><p class="sub">Select or create a database to begin searching</p>
+  <div class="card">
+   <div class="hd"><h2>Databases</h2><span class="sp"></span>
+    <button class="btn" id="btnClearCache"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Clear Cache</button>
+    <button class="btn pri" id="btnNewDb"><svg class="i" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>New Database</button>
+    <p>A database is a folder of STL files on this computer. Sub-folder names are used as part classes.</p></div>
+   <div class="newdb" id="newDb" hidden>
+    <div class="lbl">Folder path</div>
+    <div class="field"><input type="text" id="dbPath" placeholder="e.g. D:\Models\1000 models" autocomplete="off"><button class="btn" id="btnBrowse">Browse…</button></div>
+    <div class="field"><input type="text" id="dbName" placeholder="Display name (optional, default: folder name)" autocomplete="off"><button class="btn pri" id="btnAddDb">Add Database</button><button class="btn" id="btnCancelDb">Cancel</button></div>
+   </div>
+   <div id="dbList"></div>
+  </div>
+  <div class="card" id="recentCard"><h2>Recent Databases</h2><div id="recentList"></div>
+   <div style="text-align:center;margin-top:12px"><button class="link" id="btnClearRecent" style="color:var(--mut)">Clear Database Log</button></div></div>
+ </section>
+
+ <!-- SEARCH -->
+ <section class="page" id="p-search">
+  <h1>Single Search</h1><p class="sub" id="searchSub">Upload one STL model to find the most similar parts</p>
+  <div class="card">
+   <div class="drop" id="drop" tabindex="0" role="button" aria-label="Choose an STL file">
+    <svg class="i" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg>
+    <b>Upload an STL model</b><div class="s1">Drag &amp; Drop or Click to Browse</div><div class="s2">Supported: .STL files</div><div class="fn" id="qname"></div>
+    <input type="file" id="qfile" accept=".stl" hidden>
+   </div>
+   <div class="opts"><label for="topk">Results</label><select id="topk"><option>5</option><option selected>10</option><option>20</option><option>50</option></select></div>
+   <button class="btn pri block" id="btnRun" disabled><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Run Similarity Search</button>
+  </div>
+  <div id="searchOut" hidden>
+   <div class="card"><h2 style="margin-bottom:14px">Search Statistics</h2><div class="tiles" id="tiles"></div></div>
+   <div class="card">
+    <h2 style="margin-bottom:12px">3D Model Comparison</h2>
+    <div class="note">Click any search result below to preview the matched CAD model</div>
+    <div class="grid2">
+     <div><div class="vlabel" style="--c:var(--qedge)">Query Model</div><div class="viewer" id="vq"></div></div>
+     <div><div class="vlabel" style="--c:var(--medge)" id="mlabel">Best Match</div><div class="viewer" id="vm"></div></div>
     </div>
-    <div class="row"><input type="text" id="dsname" placeholder="dataset name (e.g. my_parts)"></div>
-    <p class="mut" style="font-size:12px;margin:8px 0 0">Folder layout: <code>class_name/part.stl</code> — the class folder is the label. Zips work the same way. Adding files rebuilds the cache incrementally (only new files are processed).</p>
-    <div class="row"><button class="ghost" id="sample">Load sample dataset</button><button class="ghost" id="rebuild">Rebuild</button></div>
-    <div id="status" class="status" hidden></div>
+    <div class="viewing"><div class="lbl">Currently viewing</div><b id="viewing">—</b></div>
+    <div class="note" style="margin:12px 0 0"><b>Controls:</b> Drag to rotate · Scroll to zoom · Right-click drag to pan · Each viewer has independent camera</div>
+   </div>
+   <div class="card results" style="padding-bottom:6px"><div class="hd" style="margin-bottom:10px"><h2>Search Results</h2><span class="sp"></span><span class="count" id="rcount"></span></div><div id="rlist"></div></div>
   </div>
-</aside>
-<section>
-  <div class="panel"><h2>Search a part</h2>
-    <div class="drop" id="drop"><svg viewBox="0 0 24 24"><path d="M12 16V4m0 0-4 4m4-4 4 4"/><path d="M4 16v3a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-3"/></svg><div><b>Drop an .stl part here</b><small>or click to choose a file</small></div><input id="qfile" type="file" accept=".stl" hidden></div>
-    <div class="row"><span class="mut">Top</span><input type="text" id="topk" value="10" style="width:60px"><span class="mut" id="qname"></span></div>
+ </section>
+
+ <!-- BATCH -->
+ <section class="page" id="p-batch">
+  <h1>Batch Search</h1><p class="sub">Upload a folder of 3D models to search them all at once</p>
+  <div class="card"><h2 style="margin-bottom:14px">Upload Folder</h2>
+   <div class="drop" id="bdrop" tabindex="0" role="button" aria-label="Choose a folder of STL files">
+    <svg class="i" viewBox="0 0 24 24"><path d="M3 7a2 2 0 0 1 2-2h4l2 2h8a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+    <b>Upload a folder of STL models</b><div class="s1">Select a folder or drag files here</div><div class="s2">All .STL files will be processed · <button class="link" id="bfilesLink" type="button">or pick individual files</button></div><div class="fn" id="bcount"></div>
+    <input type="file" id="bdir" webkitdirectory multiple hidden><input type="file" id="bfiles" accept=".stl" multiple hidden>
+   </div>
+   <div class="opts"><label for="btopk">Matches per part</label><select id="btopk"><option>3</option><option selected>5</option><option>10</option></select></div>
+   <button class="btn pri block" id="btnBatch" disabled><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Run Batch Search</button>
+   <div class="prog" id="bprog" hidden></div>
   </div>
-  <div id="results"><div class="empty"><svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg><h3>No search yet</h3><div>Drop a part above to see its 10 most similar parts and which descriptors explain why.</div></div></div>
-</section>
+  <div class="card" id="bout" hidden>
+   <div class="hd"><h2>Batch Results</h2><span class="sp"></span>
+    <button class="btn sm" id="btnRetry"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>Retry Failed</button>
+    <button class="btn sm" id="btnCsv">CSV</button><button class="btn sm" id="btnPdf">PDF</button></div>
+   <div class="sum" id="bsum"></div><div id="blist"></div>
+  </div>
+ </section>
+
+ <!-- HISTORY -->
+ <section class="page" id="p-history">
+  <h1>Search History</h1><p class="sub">View your recent searches</p>
+  <div class="card"><div class="hd"><h2>Recent Searches</h2><span class="sp"></span><button class="btn sm" id="btnClearHist"><svg class="i" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>Clear All</button></div>
+   <div id="histList"></div></div>
+ </section>
 </main>
+
+<div class="drawer-bg" id="dbg"></div>
+<aside class="drawer" aria-label="Model details"><div class="dh"><h2>Model Details</h2><button class="iconbtn" id="dclose" aria-label="Close"><svg class="i" viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></div><div class="db2" id="dbody"></div></aside>
+<div class="modal-bg" id="modal"><div class="modal" id="mbody"></div></div>
+<div class="toasts" id="toasts"></div>
+
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from 'three';
 import {STLLoader} from 'three/addons/loaders/STLLoader.js';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 
-const INFO = {
- d1:["D1 radial","how far surface points lie from the centre (overall radial spread)"],
- d2:["D2 pairwise","distances between random surface points (size/proportions of the whole shape)"],
- triangle:["A3/D3","angles and areas of random triangles (global form)"],
- d4:["D4 volume","volumes of random tetrahedra (3-D bulkiness)"],
- shps:["SHPS","spherical-harmonic spectrum of surface normals (smoothness / symmetry)"],
- ncf:["NCF","how surface directions correlate at different distances"],
- lbe:["LBE","Laplace–Beltrami spectrum (intrinsic 'vibration' modes, topology-like)"],
- dad:["DAD","dihedral angles between faces (sharp creases vs smooth surfaces)"],
- curvature:["Curvature","mix of convex / concave / flat regions and curvature strength"],
- crs_r:["CRS-R","radial profile around the principal axes (turned / prismatic character)"],
- t1:["T1 genus","topology: number of bodies, through-holes and cavities"],
- phd:["PHD","persistent homology: holes and tunnels at multiple scales"],
- crs_a:["CRS-A","angular spectrum (n-fold rotational symmetry)"],
- paf:["PAF","families of planar faces (parallel / orthogonal flat faces)"],
- mts:["MTS","wall thickness distribution (thin vs solid sections)"]};
+// ---------- helpers
 const $ = id => document.getElementById(id);
-const api = (u, o) => fetch(u, o).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.statusText); return j; });
-const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-
-// ---- datasets / build status
-async function loadDatasets() {
-  const {datasets, indexed} = await api('/api/datasets');
-  $('datasets').innerHTML = datasets.length ? datasets.map(d =>
-    `<div class="ds"><div><b>${esc(d.name)}</b><small>${d.files} files · ${d.classes.length} classes</small></div>
-     <button class="x" title="delete dataset" data-del="${esc(d.name)}">✕</button></div>`).join('')
-    : '<span class="mut">No datasets yet — add a folder of STL files or load the sample.</span>';
-  document.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
-    if (!confirm(`Delete dataset "${b.dataset.del}" and its cache? This removes the STL files.`)) return;
-    await api('/api/datasets/' + encodeURIComponent(b.dataset.del), {method: 'DELETE'}); poll();
-  });
-  return indexed;
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const api = (u, o = {}) => {
+  if (o.json !== undefined) { o = {...o, body: JSON.stringify(o.json), headers: {'Content-Type': 'application/json'}}; }
+  return fetch(u, o).then(async r => { const j = await r.json().catch(() => ({})); if (!r.ok) throw new Error(j.error || r.statusText); return j; });
+};
+const ago = t => { const s = Date.now() / 1000 - t; return s < 60 ? 'just now' : s < 3600 ? `${Math.floor(s / 60)}m ago` : s < 86400 ? `${Math.floor(s / 3600)}h ago` : `${Math.floor(s / 86400)}d ago`; };
+const when = t => t ? new Date(t * 1000).toLocaleString([], {day: 'numeric', month: 'short', year: 'numeric', hour: 'numeric', minute: '2-digit'}) : 'Never';
+const bytes = b => b == null ? '—' : b < 1024 ? b + ' B' : b < 1048576 ? (b / 1024).toFixed(1) + ' KB' : (b / 1048576).toFixed(2) + ' MB';
+const secs = ms => (ms / 1000).toFixed(ms < 10000 ? 3 : 1);
+const base = p => String(p).split(/[\\/]/).pop();
+const dl = path => `/api/stl?download=1&path=${encodeURIComponent(path)}`;
+const ICON = {
+  dl: '<svg class="i" viewBox="0 0 24 24"><path d="M12 4v11m0 0-4-4m4 4 4-4M5 20h14"/></svg>',
+  chev: '<svg class="i chev" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></svg>',
+  check: '<svg class="i" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>'};
+function toast(msg, kind = 'info', ms = 4500) {
+  const t = document.createElement('div'); t.className = 'toast ' + kind;
+  t.innerHTML = `<span>${esc(msg)}</span><button aria-label="Dismiss">✕</button>`;
+  t.querySelector('button').onclick = () => t.remove(); $('toasts').prepend(t);
+  if (ms) setTimeout(() => t.remove(), ms);
 }
-let timer;
+const INFO = {
+  d1: ['D1 radial', 'How far the surface lies from the centre'], d2: ['D2 distances', 'How far apart pieces of the surface are'],
+  triangle: ['A3/D3 triangles', 'Angles and areas of random surface triangles: line-like vs spread out'], d4: ['D4 volume', 'How three-dimensional the part is (flat vs bulky)'],
+  shps: ['SHPS facing', 'Which directions the surface faces'], ncf: ['NCF normals', 'Front vs back of walls: facing agreement by distance'],
+  lbe: ['LBE vibration', 'How the surface is connected along long paths (slits, cuts)'], dad: ['DAD edges', 'How sharp the folds between faces are'],
+  curvature: ['Curvature', 'Convex vs concave, cylinder vs sphere, tight vs gentle rounds'], crs_r: ['CRS-R rings', 'Diameters about the part axis, concentricity'],
+  t1: ['T1 topology', 'Pieces, through-holes and sealed cavities'], phd: ['PHD holes', 'Where the holes are and how large they are'],
+  crs_a: ['CRS-A pattern', 'How features repeat around the axis (teeth, bolt circles)'], paf: ['PAF planes', 'Parallel machined planes and coplanarity'],
+  mts: ['MTS thickness', 'Wall thickness of the material']};
+const dname = n => INFO[n]?.[0] || n;
+
+// ---------- app state
+let ST = null, DBS = {databases: [], active: null, recent: []}, lastJob = null, CUR = null, qFile = null, bFiles = [], BATCH = null;
+
+// ---------- routing
+const PAGES = ['home', 'database', 'search', 'batch', 'history'];
+function go(p) {
+  if (!PAGES.includes(p)) p = 'home';
+  PAGES.forEach(x => { $('p-' + x).classList.toggle('on', x === p); });
+  document.querySelectorAll('#nav button').forEach(b => b.classList.toggle('on', b.dataset.p === p));
+  if (location.hash !== '#' + p) history.replaceState(null, '', '#' + p);
+  if (p === 'database') loadDbs(); if (p === 'history' || p === 'home') loadHistory(); if (p === 'batch') loadBatch();
+  window.scrollTo(0, 0); viewers.forEach(v => v.resize());
+}
+document.querySelectorAll('#nav button').forEach(b => b.onclick = () => go(b.dataset.p));
+document.addEventListener('click', e => { const g = e.target.closest('[data-go]'); if (g) go(g.dataset.go); });
+window.addEventListener('hashchange', () => go(location.hash.slice(1)));
+
+// ---------- status polling
 async function poll() {
-  clearTimeout(timer);
-  const s = await api('/api/status'), el = $('status');
-  el.hidden = false; el.className = 'status';
-  if (s.state === 'building') { el.innerHTML = `<span class="spin"></span>Building cache…\n${esc(s.log.join('\n'))}`; timer = setTimeout(poll, 1500); }
-  else if (s.state === 'error') { el.className = 'status err'; el.textContent = 'Build failed: ' + s.message; loadDatasets(); }
-  else if (s.report) { const r = s.report; el.textContent = `Ready: ${r.n_indexed}/${r.n_files} files indexed (${r.n_files_extracted} new, ${r.seconds.toFixed(1)} s)` + (r.failures.length ? `\n${r.failures.length} skipped: ` + r.failures.slice(0, 3).map(f => f.join(': ')).join('; ') : ''); loadDatasets(); }
-  else { el.hidden = true; loadDatasets(); }
-}
-async function upload(files, fromFolder) {
-  const name = $('dsname').value.trim() || (fromFolder ? files[0].webkitRelativePath.split('/')[0] : 'uploads');
-  const fd = new FormData(); fd.append('name', name);
-  for (const f of files) {
-    let rel = f.webkitRelativePath ? f.webkitRelativePath.split('/').slice(1).join('/') : f.name;
-    if (f.name.toLowerCase().endsWith('.stl') || f.name.toLowerCase().endsWith('.zip')) fd.append('files', f, rel || f.name);
+  try { ST = await api('/api/status'); } catch { $('pill').className = 'pill warn'; $('pill').textContent = 'Backend Offline'; pt = setTimeout(poll, 4000); return; }
+  const j = ST.job, a = ST.active, pill = $('pill');
+  if (j.state === 'running') { pill.className = 'pill info'; pill.textContent = j.kind === 'build' ? `Indexing ${j.total ? Math.round(100 * j.done / j.total) : 0}%` : `Batch ${j.done}/${j.total || '…'}`; }
+  else if (!a) { pill.className = 'pill off'; pill.textContent = 'No Database'; }
+  else if (a.indexed) { pill.className = 'pill ok'; pill.textContent = 'Cache Ready'; }
+  else { pill.className = 'pill warn'; pill.textContent = 'No Cache'; }
+  if (lastJob && lastJob.state === 'running' && j.state !== 'running') {
+    toast(j.message || 'Done', j.state === 'error' ? 'err' : 'ok', 7000); loadDbs(); if (lastJob.kind === 'batch') loadBatch();
   }
-  $('status').hidden = false; $('status').innerHTML = '<span class="spin"></span>Uploading…';
-  try { await api('/api/datasets', {method: 'POST', body: fd}); } catch (e) { $('status').className = 'status err'; $('status').textContent = e.message; return; }
-  poll();
+  if (j.state === 'running' && lastJob?.state !== 'running') renderDbs();
+  if (j.state === 'running') { renderProgress(); if (j.kind === 'batch') loadBatch(); }
+  lastJob = j; renderHome();
+  $('searchSub').textContent = a ? `Searching in “${a.name}” · ${a.n_indexed} models` : 'Select a database first on the Database page';
+  pt = setTimeout(poll, j.state === 'running' ? 1200 : 5000);
 }
-$('pickDir').onchange = e => e.target.files.length && upload([...e.target.files], true);
-$('pickFiles').onchange = e => e.target.files.length && upload([...e.target.files], false);
-$('sample').onclick = async () => { await api('/api/sample', {method: 'POST'}); poll(); };
-$('rebuild').onclick = async () => { await api('/api/build', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: '{"rebuild":true}'}); poll(); };
+let pt; function kick() { clearTimeout(pt); poll(); }
 
-// ---- 3D viewers
-const loader = new STLLoader(), renderers = [];
-function viewer(el, url, color) {
-  loader.load(url, geo => {
-    geo.computeBoundingSphere(); geo.center(); const r = geo.boundingSphere.radius || 1;
-    const scene = new THREE.Scene();
-    scene.add(new THREE.HemisphereLight(0xffffff, 0x444444, 1.2));
-    const d = new THREE.DirectionalLight(0xffffff, 1.5); d.position.set(1, 2, 3); scene.add(d);
-    scene.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color, metalness: .2, roughness: .6})));
-    const cam = new THREE.PerspectiveCamera(40, el.clientWidth / el.clientHeight, r / 100, r * 100);
-    cam.position.set(r * 1.8, r * 1.4, r * 2.2);
-    const ren = new THREE.WebGLRenderer({antialias: true, alpha: true});
-    ren.setSize(el.clientWidth, el.clientHeight); el.innerHTML = ''; el.appendChild(ren.domElement); renderers.push(ren);
-    const ctl = new OrbitControls(cam, ren.domElement), draw = () => ren.render(scene, cam);
-    ctl.addEventListener('change', draw); draw();
-  }, undefined, () => el.textContent = 'cannot load STL');
+// ---------- home
+function renderHome() {
+  if (!ST) return; const a = ST.active, j = ST.job;
+  $('homeDb').innerHTML = a ? `<div style="font-size:19px;font-weight:700;margin-top:8px">${esc(a.name)}</div><div class="mono">${esc(a.path)}</div>
+     <div class="chips">${a.indexed ? '<span class="tag g">Cache Ready</span>' : '<span class="tag w">No Cache</span>'}<span class="tag">${a.n_indexed} models</span>${a.last_build ? `<span class="tag">built ${esc(when(a.last_build))}</span>` : ''}</div>
+     <button class="btn sm" data-go="database">Manage</button>`
+    : `<div class="empty"><b>No database selected</b>Create or select a database to begin searching<div style="margin-top:12px"><button class="btn pri" data-go="database">Open Database Manager</button></div></div>`;
+  const cache = j.state === 'running' && j.kind === 'build' ? '<b class="i">Building…</b>' : !a ? '<b class="m">No database</b>' : a.indexed ? '<b class="g">Ready</b>' : '<b class="w">Not built</b>';
+  $('homeStatus').innerHTML = `<div class="statrow"><span>Backend</span><b class="g">Online</b></div><div class="statrow"><span>Cache</span>${cache}</div>
+    <div class="statrow"><span>Active Database</span>${a ? `<b class="g">${esc(a.name)}</b>` : '<b class="m">None</b>'}</div>
+    <div class="statrow"><span>Descriptors</span><b>${ST.pipeline.descriptors} · ${ST.pipeline.feature_dim} dims</b></div>`;
 }
 
-// ---- results
-const zColor = z => z >= 0.5 ? 'var(--good)' : z <= -0.5 ? 'var(--bad)' : 'var(--warn)';
-const chip = (n, h, cls) => `<span class="chip ${cls}" title="${esc(INFO[n]?.[1] || '')}">${esc(INFO[n]?.[0] || n)} <small>z ${h.per_descriptor[n].z >= 0 ? '+' : ''}${h.per_descriptor[n].z.toFixed(1)} · #${h.per_descriptor[n].rank}</small></span>`;
-function card(h, res) {
-  const pd = h.per_descriptor, names = res.descriptors;
-  const byZ = [...names].sort((a, b) => pd[b].z - pd[a].z);
-  const sim = byZ.slice(0, 3), diff = byZ.slice(-3).reverse().filter(n => pd[n].z < 0.5);
-  const bars = names.map(n => { const sm = Math.max(0, Math.min(1, pd[n].similarity)) * 100;
-    return `<span title="${esc(INFO[n]?.[1] || '')}">${esc(INFO[n]?.[0] || n)}</span>
-      <div class="bar"><i style="background:${zColor(pd[n].z)};width:${sm}%;left:0"></i></div>
-      <span class="mut">${pd[n].similarity.toFixed(2)} · #${pd[n].rank}</span>`; }).join('');
-  const pct = Math.max(4, Math.min(100, h.score / res.hits[0].score * 100));
-  return `<div class="card" style="animation-delay:${(h.rank - 1) * 45}ms"><div class="v" id="v${h.rank}">loading…</div>
-   <div class="hd"><span class="rank">${h.rank}</span><div class="title"><b>${esc(h.label)}</b>${h.exact_match ? '<span class="badge">identical file</span>' : ''}<div class="mut" title="${esc(h.id)}">${esc(h.id)}</div></div>
-    <div class="score"><b>${h.score.toFixed(3)}</b>score</div></div>
-   <div class="meter"><i style="width:${pct}%"></i></div>
-   <div class="why"><b class="g">Similar because</b>${sim.map(n => chip(n, h, 'g')).join('')}</div>
-   <div class="why"><b class="r">Different in</b>${diff.length ? diff.map(n => chip(n, h, 'r')).join('') : '<span class="mut">no descriptor stands out as different</span>'}</div>
-   <details><summary>All 15 descriptors</summary>
-    <div class="mut" style="font-size:11px;margin-top:4px">bar length = cosine similarity (full bar = identical); colour = how unusual that is for this database (green = much more similar than typical, amber = typical, red = less similar); #n = rank of this part among the whole database for that descriptor</div>
-    <div class="bars">${bars}</div></details></div>`;
+// ---------- databases
+async function loadDbs() { try { DBS = await api('/api/databases'); } catch (e) { return toast(e.message, 'err'); } renderDbs(); }
+function renderDbs() {
+  const j = ST?.job || {};
+  $('dbList').innerHTML = DBS.databases.length ? DBS.databases.map(d => {
+    const active = d.id === DBS.active, building = j.state === 'running' && j.db === d.id;
+    const cs = !d.exists ? '<div class="cs r">⚠ Folder not found</div>' : building ? `<div class="cs i"><span class="spin"></span> ${j.kind === 'build' ? 'Indexing…' : 'Batch running…'}</div>`
+      : d.indexed ? `<div class="cs g">✓ Cache Found (${d.n_indexed} models)</div>` : '<div class="cs w">✗ No Cache</div>';
+    const fails = d.failures?.length ? `<details style="margin-top:8px;font-size:12.5px"><summary style="cursor:pointer;color:var(--warn)">${d.failures.length} file(s) skipped in the last build</summary><div class="mono" style="margin-top:6px">${d.failures.slice(0, 20).map(f => esc(f.join(': '))).join('<br>')}</div></details>` : '';
+    return `<div class="db ${active ? 'active' : ''}" data-id="${d.id}"><h3>${esc(d.name)}</h3><div class="mono">${esc(d.path)}</div>
+      <div class="meta"><div><div class="lbl">Cache Status</div>${cs}</div><div><div class="lbl">Last Build</div><div style="font-weight:600;margin-top:4px">${esc(when(d.last_build))}</div></div></div>
+      <div class="actions"><button class="btn sm" data-a="check">${ICON.check}Check Cache</button>
+       <button class="btn sm ${d.indexed ? '' : 'pri'}" data-a="build" ${building ? 'disabled' : ''}>${d.indexed ? 'Rebuild Cache' : 'Build Cache'}</button>
+       <button class="btn sm ${active ? 'pri' : ''}" data-a="select" title="Confirm and use this database">${active ? '✓ Active' : 'Select'}</button>
+       <button class="btn sm danger" data-a="remove">Remove</button></div>${fails}<div class="prog" data-prog hidden></div></div>`;
+  }).join('') : '<div class="empty"><b>No databases yet</b>Click “New Database” and choose a folder of STL files.</div>';
+  $('recentList').innerHTML = DBS.recent.length ? DBS.recent.map(r => `<div class="recent"><div><b>${esc(r.name)}</b><div class="mono">${esc(r.path)}</div></div><small>${ago(r.t)}</small><button class="iconbtn" data-recent="${r.id}" aria-label="Remove from log">✕</button></div>`).join('') : '<div class="empty">No recently used databases</div>';
+  renderProgress();
 }
-async function search(file) {
-  $('qname').textContent = file.name; const out = $('results');
-  out.innerHTML = '<p><span class="spin"></span>Extracting descriptors and searching…</p>';
-  renderers.splice(0).forEach(r => r.dispose());
-  const fd = new FormData(); fd.append('file', file); fd.append('top_k', $('topk').value || 10);
-  let res; try { res = await api('/api/query', {method: 'POST', body: fd}); } catch (e) { out.innerHTML = `<p class="status err">${esc(e.message)}</p>`; return; }
-  // which descriptors separate the retrieved set best: those where the top hits differ most from each other
-  const spread = res.descriptors.map(n => { const z = res.hits.map(h => h.per_descriptor[n].z), m = z.reduce((a, b) => a + b, 0) / z.length;
-    return [n, Math.sqrt(z.reduce((a, b) => a + (b - m) ** 2, 0) / z.length), m]; });
-  const disc = [...spread].sort((a, b) => b[1] - a[1]).slice(0, 3), agree = [...spread].sort((a, b) => b[2] - a[2]).slice(0, 3);
-  const labels = {}; res.hits.forEach(h => labels[h.label] = (labels[h.label] || 0) + 1);
-  out.innerHTML = `<div class="panel"><div class="qwrap"><div class="v" id="vq"></div><div>
-    <h2 style="margin-bottom:6px">Query</h2><div style="font-size:18px;font-weight:650;word-break:break-all">${esc(res.query_name)}</div>
-    <div class="stat"><span>fusion: ${esc(res.fusion)}</span><span>extract ${res.timing_ms.extract.toFixed(0)} ms</span><span>search ${res.timing_ms.search.toFixed(0)} ms</span>${res.query_in_database ? '<span>exact file is in the database</span>' : ''}</div>
-    <div class="insight"><b>Class mix of the top ${res.hits.length}:</b> ${Object.entries(labels).sort((a, b) => b[1] - a[1]).map(([l, c]) => `${esc(l)} ×${c}`).join(', ')}</div>
-    <div class="insight"><b style="color:var(--good)">Agree most across the results:</b> ${agree.map(([n]) => esc(INFO[n]?.[0] || n)).join(', ')}<br>
-    <b style="color:var(--bad)">Separate the results most:</b> ${disc.map(([n]) => esc(INFO[n]?.[0] || n)).join(', ')}</div>
-    <div class="mut" style="font-size:12px">Hover any descriptor chip for what it measures.</div></div></div></div>
-    <div class="grid">${res.hits.map(h => card(h, res)).join('')}</div>`;
-  viewer($('vq'), '/api/query_stl?' + Date.now(), 0xd08a3c);
-  res.hits.forEach(h => viewer($('v' + h.rank), '/api/stl?path=' + encodeURIComponent(h.path), 0x8aa4b8));
+function renderProgress() {
+  const j = ST?.job; if (!j) return;
+  document.querySelectorAll('[data-prog]').forEach(el => el.hidden = true);
+  if (j.state !== 'running') { $('bprog').hidden = true; return; }
+  const pct = j.total ? 100 * j.done / j.total : 0;
+  if (j.kind === 'build') {
+    const el = document.querySelector(`.db[data-id="${j.db}"] [data-prog]`);
+    if (el) { el.hidden = false; el.innerHTML = `${j.total ? `Indexing models… ${j.done} of ${j.total} processed` : 'Scanning folder and reading cache…'}<div class="bar"><i style="width:${pct}%"></i></div>`; }
+  } else { $('bprog').hidden = false; $('bprog').innerHTML = `Searching models… ${j.done} of ${j.total} processed<div class="bar"><i style="width:${pct}%"></i></div>`; }
 }
-const drop = $('drop'), qf = $('qfile');
-drop.onclick = () => qf.click();
-qf.onchange = () => qf.files[0] && search(qf.files[0]);
-drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
-drop.ondragleave = () => drop.classList.remove('over');
-drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); const f = e.dataTransfer.files[0]; f && search(f); };
-poll();
+$('dbList').onclick = async e => {
+  const b = e.target.closest('[data-a]'); if (!b) return; const id = b.closest('.db').dataset.id, d = DBS.databases.find(x => x.id === id);
+  try {
+    if (b.dataset.a === 'check') { toast('Checking cache status…', 'info', 2000); const r = await api(`/api/databases/${id}/check`, {method: 'POST'}); toast(r.message, r.state === 'ready' ? 'ok' : 'warn'); }
+    else if (b.dataset.a === 'build') { await api(`/api/databases/${id}/build`, {method: 'POST', json: {rebuild: false}}); toast(`Building cache for “${d.name}”. Only new or changed files are processed.`); }
+    else if (b.dataset.a === 'select') { const r = await api(`/api/databases/${id}/select`, {method: 'POST'}); toast(r.indexed ? `Using “${d.name}”` : `Selected “${d.name}”. Build its cache before searching.`, r.indexed ? 'ok' : 'warn'); }
+    else if (b.dataset.a === 'remove') { if (!confirm(`Remove “${d.name}” from QRCAD and delete its cache?\nThe STL files in the folder are not touched.`)) return; await api(`/api/databases/${id}`, {method: 'DELETE'}); toast('Database removed', 'ok'); }
+  } catch (err) { toast(err.message, 'err'); }
+  await loadDbs(); kick();
+};
+$('recentList').onclick = async e => { const b = e.target.closest('[data-recent]'); if (b) { await api('/api/recent/' + b.dataset.recent, {method: 'DELETE'}); loadDbs(); } };
+$('btnClearRecent').onclick = async () => { await api('/api/recent', {method: 'DELETE'}); loadDbs(); };
+$('btnNewDb').onclick = () => { $('newDb').hidden = false; $('dbPath').focus(); };
+$('btnCancelDb').onclick = () => { $('newDb').hidden = true; };
+$('btnBrowse').onclick = async () => {
+  $('btnBrowse').disabled = true;
+  try { const r = await api('/api/pick_folder', {method: 'POST'}); if (r.path) { $('dbPath').value = r.path; } }
+  catch (e) { toast(e.message, 'warn'); } finally { $('btnBrowse').disabled = false; }
+};
+$('btnAddDb').onclick = async () => {
+  try {
+    const r = await api('/api/databases', {method: 'POST', json: {path: $('dbPath').value, name: $('dbName').value}});
+    toast(`Added “${r.db.name}” (${r.n_stl} STL files). Build its cache to search it.`, 'ok');
+    $('newDb').hidden = true; $('dbPath').value = $('dbName').value = '';
+    await api(`/api/databases/${r.db.id}/select`, {method: 'POST'}); loadDbs(); kick();
+  } catch (e) { toast(e.message, 'err'); }
+};
+$('dbPath').onkeydown = e => { if (e.key === 'Enter') $('btnAddDb').click(); };
+$('btnClearCache').onclick = async () => {
+  if (!confirm('Delete the descriptor cache of every database?\nRebuilding re-extracts all models (folders are not touched).')) return;
+  try { await api('/api/clear_cache', {method: 'POST'}); toast('All caches cleared', 'ok'); loadDbs(); } catch (e) { toast(e.message, 'err'); }
+};
+
+// ---------- 3D viewers
+const loader = new STLLoader(), viewers = [];
+class Viewer {
+  constructor(el, edge) {
+    this.el = el; this.edge = edge;
+    this.ren = new THREE.WebGLRenderer({antialias: true, alpha: true}); this.ren.setPixelRatio(Math.min(devicePixelRatio, 2));
+    el.appendChild(this.ren.domElement);
+    this.msg = document.createElement('div'); this.msg.className = 'msg'; el.appendChild(this.msg);
+    const tools = document.createElement('div'); tools.className = 'vtools';
+    tools.innerHTML = `<button data-t="reset" title="Reset view"><svg class="i" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>
+      <button data-t="full" title="Fullscreen"><svg class="i" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button data-t="in" title="Zoom in"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8 11h6M11 8v6"/></svg></button>
+      <button data-t="out" title="Zoom out"><svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5M8 11h6"/></svg></button>
+      <button data-t="wire" title="Wireframe"><svg class="i" viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7z"/><path d="M3 7l9 5 9-5M12 12v10"/></svg></button>`;
+    tools.onclick = e => { const b = e.target.closest('button'); if (b) this.tool(b.dataset.t, b); };
+    el.appendChild(tools);
+    this.scene = new THREE.Scene();
+    this.scene.add(new THREE.HemisphereLight(0xffffff, 0x8890a0, 1.6));
+    const d1 = new THREE.DirectionalLight(0xffffff, 2.2); d1.position.set(2, 4, 3); this.scene.add(d1);
+    const d2 = new THREE.DirectionalLight(0xffffff, .8); d2.position.set(-3, 1, -2); this.scene.add(d2);
+    this.cam = new THREE.PerspectiveCamera(40, 1, .01, 1000);
+    this.ctl = new OrbitControls(this.cam, this.ren.domElement); this.ctl.enableDamping = false;
+    this.ctl.addEventListener('change', () => this.draw());
+    new ResizeObserver(() => this.resize()).observe(el); viewers.push(this);
+    this.message('No model loaded');
+  }
+  message(t) { this.msg.textContent = t; this.msg.style.display = t ? 'grid' : 'none'; }
+  async load(url) {
+    const token = (this.token = (this.token || 0) + 1);
+    this.message('Loading model…');
+    let geo; try { geo = await loader.loadAsync(url); } catch { if (token === this.token) this.message('Could not load this STL'); return; }
+    if (token !== this.token) return;
+    if (this.group) { this.scene.remove(this.group); this.group.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
+    geo.rotateX(-Math.PI / 2); geo.computeBoundingBox(); const bb = geo.boundingBox, c = new THREE.Vector3(); bb.getCenter(c);
+    geo.translate(-c.x, -bb.min.y, -c.z); geo.computeBoundingSphere(); geo.computeVertexNormals();
+    const r = geo.boundingSphere.radius || 1; this.r = r;
+    const dark = document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && matchMedia('(prefers-color-scheme: dark)').matches);
+    this.mat = new THREE.MeshStandardMaterial({color: dark ? 0x7d8598 : 0x161a24, metalness: .35, roughness: .38, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1});
+    this.group = new THREE.Group(); this.group.add(new THREE.Mesh(geo, this.mat));
+    if (geo.attributes.position.count < 900000) this.group.add(new THREE.LineSegments(new THREE.EdgesGeometry(geo, 25), new THREE.LineBasicMaterial({color: this.edge})));
+    const grid = new THREE.GridHelper(r * 6, 30, 0xb9c0cc, 0xd5dae2); grid.material.transparent = true; grid.material.opacity = .55; this.group.add(grid);
+    const ax = (to, col) => new THREE.Line(new THREE.BufferGeometry().setFromPoints([new THREE.Vector3(), to]), new THREE.LineBasicMaterial({color: col}));
+    this.group.add(ax(new THREE.Vector3(r * 1.6, 0, 0), 0xf2b705), ax(new THREE.Vector3(0, 0, r * 1.6), 0x18b5d8), ax(new THREE.Vector3(0, r * 1.4, 0), 0x9ad62b));
+    this.scene.add(this.group); this.center = new THREE.Vector3(0, (bb.max.y - bb.min.y) / 2, 0);
+    this.cam.near = r / 200; this.cam.far = r * 200; this.message(''); this.tool('reset');
+  }
+  tool(t, btn) {
+    if (t === 'reset') { if (!this.r) return; const r = this.r; this.cam.position.set(r * 1.9, r * 1.5, r * 2.3).add(this.center); this.ctl.target.copy(this.center); this.cam.updateProjectionMatrix(); this.ctl.update(); }
+    if (t === 'in' || t === 'out') { const f = t === 'in' ? .8 : 1.25; this.cam.position.sub(this.ctl.target).multiplyScalar(f).add(this.ctl.target); this.ctl.update(); }
+    if (t === 'wire' && this.mat) { this.mat.wireframe = !this.mat.wireframe; btn?.classList.toggle('on', this.mat.wireframe); }
+    if (t === 'full') { document.fullscreenElement ? document.exitFullscreen() : this.el.requestFullscreen?.(); }
+    this.draw();
+  }
+  resize() { const w = this.el.clientWidth, h = this.el.clientHeight; if (!w || !h) return; this.ren.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.draw(); }
+  draw() { this.ren.render(this.scene, this.cam); }
+}
+const VQ = new Viewer($('vq'), getComputedStyle(document.documentElement).getPropertyValue('--qedge').trim() || '#2443d6');
+const VM = new Viewer($('vm'), getComputedStyle(document.documentElement).getPropertyValue('--medge').trim() || '#e8780c');
+
+// ---------- single search
+const drop = $('drop');
+function pickQuery(f) {
+  if (!f) return; if (!f.name.toLowerCase().endsWith('.stl')) return toast('Please choose an .stl file', 'warn');
+  qFile = f; $('qname').textContent = f.name; drop.classList.add('has'); $('btnRun').disabled = false;
+}
+drop.onclick = () => $('qfile').click(); drop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('qfile').click(); } };
+$('qfile').onchange = e => pickQuery(e.target.files[0]);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); }; drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); pickQuery(e.dataTransfer.files[0]); };
+$('btnRun').onclick = async () => {
+  if (!qFile) return; const b = $('btnRun'); b.disabled = true; b.innerHTML = '<span class="spin"></span>Extracting 15 descriptors and searching…';
+  const fd = new FormData(); fd.append('file', qFile); fd.append('top_k', $('topk').value);
+  try { showResult(await api('/api/search', {method: 'POST', body: fd})); toast(`Search complete: ${qFile.name}`, 'ok', 2500); }
+  catch (e) { toast(e.message, 'err', 8000); }
+  finally { b.disabled = false; b.innerHTML = '<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Run Similarity Search'; }
+};
+function showResult(res) {
+  CUR = res; $('searchOut').hidden = false; const s = res.stats, t = res.timing_ms;
+  const tile = (l, v, u = '') => `<div class="tile"><div class="lbl">${l}</div><b>${v}${u ? `<small>${u}</small>` : ''}</b></div>`;
+  $('tiles').innerHTML = tile('Total Time', secs(s.total_ms), 's') + tile('Feature Extraction', secs(t.extract), 's') + tile('Retrieval Time', secs(t.search), 's')
+    + tile('Models Compared', s.models_compared) + tile('Feature Dimension', s.feature_dim) + tile('Database Size', s.db_size);
+  $('rcount').textContent = `${res.hits.length} results`;
+  $('rlist').innerHTML = res.hits.map((h, i) => {
+    const pct = Math.max(2, Math.min(100, 100 * h.score));
+    return `<div class="row" data-i="${i}"><span class="rk">${h.rank}</span><div class="rn"><b>${esc(h.name)}</b><small>${esc(h.label)}${h.exact_match ? ' · <span class="tag g">identical file</span>' : ''}</small></div>
+      <div class="sc"><b>${(100 * h.score).toFixed(1)}%</b> similar<div class="bar"><i style="width:${pct}%"></i></div></div>
+      <a class="iconbtn" href="${dl(h.path)}" title="Download model" aria-label="Download ${esc(h.name)}">${ICON.dl}</a></div>`;
+  }).join('') || '<div class="empty">No results</div>';
+  VQ.load(`/api/query_stl/${res.id}`);
+  if (res.hits.length) preview(0, false);
+  $('searchOut').scrollIntoView({behavior: 'smooth', block: 'start'});
+}
+function preview(i, open = true) {
+  const h = CUR.hits[i]; document.querySelectorAll('#rlist .row').forEach(r => r.classList.toggle('sel', +r.dataset.i === i));
+  $('mlabel').textContent = i === 0 ? 'Best Match' : `Match #${h.rank}`; $('viewing').textContent = h.name;
+  VM.load('/api/stl?path=' + encodeURIComponent(h.path)); if (open) details(h);
+}
+$('rlist').onclick = e => { if (e.target.closest('a')) return; const r = e.target.closest('.row'); if (r) preview(+r.dataset.i); };
+function details(h) {
+  const pd = h.per_descriptor, names = CUR.descriptors, byZ = [...names].sort((a, b) => pd[b].z - pd[a].z);
+  const sim = byZ.slice(0, 3), diff = byZ.slice(-3).reverse().filter(n => pd[n].z < 0);
+  const chip = (n, c) => `<span class="dchip ${c}" title="${esc(INFO[n]?.[1] || '')}">${esc(dname(n))}</span>`;
+  const col = z => z >= .5 ? 'var(--good)' : z <= -.5 ? 'var(--bad)' : 'var(--warn)';
+  $('dbody').innerHTML = `<div class="fname">${esc(h.name)}</div>
+    <div class="kv"><div><div class="lbl">Rank</div><b>#${h.rank}</b></div><div><div class="lbl">Similarity</div><b>${(100 * h.score).toFixed(1)}%</b></div>
+     <div><div class="lbl">File Size</div><b>${bytes(h.size)}</b></div><div><div class="lbl">Modified</div><b>${h.modified ? new Date(h.modified * 1000).toLocaleDateString([], {day: 'numeric', month: 'short', year: 'numeric'}) : '—'}</b></div>
+     <div><div class="lbl">Database</div><b>${esc(CUR.db.name)}</b></div><div><div class="lbl">Class / Folder</div><b>${esc(h.label)}</b></div></div>
+    <div class="kv" style="grid-template-columns:1fr"><div><div class="lbl">Location</div><div class="mono" style="margin-top:3px">${esc(h.path)}</div></div></div>
+    <a class="btn pri block" href="${dl(h.path)}">${ICON.dl}Download Model</a>
+    <div class="why"><h3>Why it matches</h3><p>Descriptors where this part is much closer to the query than a typical part of the database.</p>
+     <div><b style="font-size:12px;color:var(--good)">Similar because</b><br>${sim.map(n => chip(n, 'g')).join('')}</div>
+     <div style="margin-top:8px"><b style="font-size:12px;color:var(--bad)">Different in</b><br>${diff.length ? diff.map(n => chip(n, 'r')).join('') : '<span style="color:var(--mut);font-size:12px">No descriptor stands out as different</span>'}</div>
+     <p style="margin-top:14px">All 15 descriptors: bar = similarity to the query (full bar = identical); colour = green when unusually similar for this database, red when unusually different.</p>
+     <div class="dbars">${names.map(n => `<span title="${esc(INFO[n]?.[1] || '')}">${esc(dname(n))}</span><div class="bar"><i style="width:${Math.max(0, Math.min(1, pd[n].similarity)) * 100}%;background:${col(pd[n].z)}"></i></div><span>${pd[n].similarity.toFixed(2)}</span>`).join('')}</div></div>`;
+  document.body.classList.add('dopen');
+}
+const closeDrawer = () => document.body.classList.remove('dopen');
+$('dclose').onclick = closeDrawer; $('dbg').onclick = closeDrawer;
+document.addEventListener('keydown', e => { if (e.key === 'Escape') { closeDrawer(); $('modal').classList.remove('show'); } });
+
+// ---------- batch
+const bdrop = $('bdrop');
+function pickBatch(files) {
+  bFiles = [...files].filter(f => f.name.toLowerCase().endsWith('.stl'));
+  $('bcount').textContent = bFiles.length ? `${bFiles.length} STL file(s) selected` : 'No .stl files in the selection';
+  bdrop.classList.toggle('has', bFiles.length > 0); $('btnBatch').disabled = !bFiles.length;
+}
+bdrop.onclick = e => { if (!e.target.closest('#bfilesLink')) $('bdir').click(); };
+bdrop.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('bdir').click(); } };
+$('bfilesLink').onclick = e => { e.stopPropagation(); $('bfiles').click(); };
+$('bdir').onchange = e => pickBatch(e.target.files); $('bfiles').onchange = e => pickBatch(e.target.files);
+bdrop.ondragover = e => { e.preventDefault(); bdrop.classList.add('over'); }; bdrop.ondragleave = () => bdrop.classList.remove('over');
+bdrop.ondrop = async e => {
+  e.preventDefault(); bdrop.classList.remove('over');
+  const out = [], walk = async en => { if (en.isFile) out.push(await new Promise(r => en.file(r))); else if (en.isDirectory) { const rd = en.createReader(); let b; do { b = await new Promise(r => rd.readEntries(r)); for (const x of b) await walk(x); } while (b.length); } };
+  const items = [...e.dataTransfer.items].map(i => i.webkitGetAsEntry?.()).filter(Boolean);
+  if (items.length) { for (const it of items) await walk(it); pickBatch(out); } else pickBatch(e.dataTransfer.files);
+};
+$('btnBatch').onclick = async () => {
+  const b = $('btnBatch'); b.disabled = true; b.innerHTML = `<span class="spin"></span>Uploading ${bFiles.length} files…`;
+  const fd = new FormData(); bFiles.forEach(f => fd.append('files', f, f.webkitRelativePath || f.name)); fd.append('top_k', $('btopk').value);
+  try { const r = await api('/api/batch', {method: 'POST', body: fd}); toast(`Batch started: ${r.n} models`, 'info'); BATCH = null; kick(); }
+  catch (e) { toast(e.message, 'err', 8000); }
+  finally { b.disabled = false; b.innerHTML = '<svg class="i" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>Run Batch Search'; }
+};
+let bOpen = new Set();
+async function loadBatch() { try { BATCH = await api('/api/batch'); } catch { return; } renderBatch(); }
+function renderBatch() {
+  if (!BATCH) { $('bout').hidden = true; return; } $('bout').hidden = false;
+  const rows = BATCH.rows, ok = rows.filter(r => r.status === 'success').length, bad = rows.filter(r => r.status === 'failed').length, pend = rows.length - ok - bad;
+  $('bsum').innerHTML = `<span class="tag">${rows.length} models · ${esc(BATCH.db.name)}</span><span class="tag g">${ok} success</span>${bad ? `<span class="tag r">${bad} failed</span>` : ''}${pend ? `<span class="tag i">${pend} pending</span>` : ''}${BATCH.seconds ? `<span class="tag">${BATCH.seconds.toFixed(1)} s</span>` : ''}`;
+  $('btnRetry').disabled = !bad || ST?.job.state === 'running';
+  $('blist').innerHTML = rows.map((r, i) => {
+    const best = r.hits?.[0], st = r.status === 'success' ? '<span class="tag g">Success</span>' : r.status === 'failed' ? '<span class="tag r">Failed</span>' : '<span class="tag i">Pending</span>';
+    const sub = best ? `Best match: ${esc(best.name)} · ${(100 * best.score).toFixed(1)}%` : r.error ? esc(r.error) : 'Waiting…';
+    return `<div class="brow ${bOpen.has(i) ? 'open' : ''}" data-i="${i}"><div class="head">${ICON.chev}<div class="rn"><b>${esc(base(r.name))}</b><small>${sub}</small></div>${st}
+      ${best ? `<a class="iconbtn" href="${dl(best.path)}" title="Download best match">${ICON.dl}</a>` : '<span style="width:36px"></span>'}</div>
+      <div class="body">${r.hits?.length ? r.hits.map(h => `<div><span>${h.rank}</span><span title="${esc(h.path)}">${esc(h.name)} <small style="color:var(--mut)">${esc(h.label)}</small></span><span>${(100 * h.score).toFixed(1)}%</span><a class="iconbtn" href="${dl(h.path)}" title="Download">${ICON.dl}</a></div>`).join('') : `<div><span></span><span>${esc(r.error || 'Not processed yet')}</span></div>`}
+       <div><span></span><span class="mono">${esc(r.name)}</span></div></div></div>`;
+  }).join('');
+}
+$('blist').onclick = e => { if (e.target.closest('a')) return; const h = e.target.closest('.head'); if (!h) return; const row = h.parentElement, i = +row.dataset.i; row.classList.toggle('open'); row.classList.contains('open') ? bOpen.add(i) : bOpen.delete(i); };
+$('btnRetry').onclick = async () => { try { const r = await api(`/api/batch/${BATCH.id}/retry`, {method: 'POST'}); toast(`Retrying ${r.n} failed model(s)`); kick(); } catch (e) { toast(e.message, 'err'); } };
+const stamp = () => new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+$('btnCsv').onclick = () => {
+  const k = Math.max(...BATCH.rows.map(r => r.hits?.length || 0), 1), q = s => `"${String(s ?? '').replace(/"/g, '""')}"`;
+  const head = ['query', 'status', 'error', ...Array.from({length: k}, (_, i) => [`match_${i + 1}`, `score_${i + 1}`, `path_${i + 1}`]).flat()];
+  const lines = [head.join(','), ...BATCH.rows.map(r => [q(r.name), r.status, q(r.error), ...Array.from({length: k}, (_, i) => { const h = r.hits?.[i]; return h ? [q(h.name), h.score.toFixed(4), q(h.path)] : ['', '', '']; }).flat()].join(','))];
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([lines.join('\r\n')], {type: 'text/csv'})); a.download = `qrcad_batch_report_${stamp()}.csv`; a.click();
+  toast('Batch report exported as CSV', 'ok');
+};
+$('btnPdf').onclick = async () => {
+  if (!window.jspdf) { await new Promise((ok, no) => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js'; s.onload = ok; s.onerror = () => no(); document.head.appendChild(s); }).catch(() => toast('Could not load the PDF library (offline?)', 'err')); }
+  if (!window.jspdf) return;
+  const doc = new window.jspdf.jsPDF({unit: 'pt', format: 'a4'}), W = doc.internal.pageSize.getWidth(), H = doc.internal.pageSize.getHeight(), M = 40; let y = M;
+  const cut = (s, w) => { s = String(s); while (doc.getTextWidth(s) > w && s.length > 3) s = s.slice(0, -2); return s; };
+  doc.setFont('helvetica', 'bold'); doc.setFontSize(18); doc.setTextColor(220, 31, 38); doc.text('QRCAD', M, y); doc.setTextColor(17, 24, 39); doc.setFontSize(13); doc.text('Batch Search Report', M + 70, y); y += 18;
+  const rows = BATCH.rows, ok = rows.filter(r => r.status === 'success').length;
+  doc.setFont('helvetica', 'normal'); doc.setFontSize(9.5); doc.setTextColor(107, 114, 128);
+  doc.text(`Database: ${BATCH.db.name}   ·   ${rows.length} models   ·   ${ok} success, ${rows.length - ok} failed/pending   ·   ${new Date().toLocaleString()}`, M, y); y += 22;
+  const cols = [[M, '#'], [M + 22, 'Query model'], [M + 190, 'Best match'], [M + 360, 'Score'], [M + 405, 'Runner-up'], [W - M - 40, 'Status']];
+  const header = () => { doc.setFont('helvetica', 'bold'); doc.setTextColor(17, 24, 39); doc.setFillColor(244, 246, 250); doc.rect(M - 4, y - 11, W - 2 * M + 8, 16, 'F'); cols.forEach(([x, t]) => doc.text(t, x, y)); y += 16; doc.setFont('helvetica', 'normal'); };
+  header();
+  rows.forEach((r, i) => {
+    if (y > H - M) { doc.addPage(); y = M; header(); }
+    const h = r.hits || [];
+    doc.setTextColor(17, 24, 39); doc.text(String(i + 1), M, y); doc.text(cut(base(r.name), 160), M + 22, y);
+    doc.text(cut(h[0]?.name || (r.error ? 'error: ' + r.error : '—'), 160), M + 190, y); doc.text(h[0] ? (100 * h[0].score).toFixed(1) + '%' : '', M + 360, y);
+    doc.text(cut(h[1] ? `${h[1].name} (${(100 * h[1].score).toFixed(0)}%)` : '', W - M - 40 - (M + 405) - 6), M + 405, y);
+    r.status === 'success' ? doc.setTextColor(5, 150, 105) : doc.setTextColor(220, 38, 38); doc.text(r.status, W - M - 40, y);
+    doc.setDrawColor(229, 231, 235); doc.line(M - 4, y + 5, W - M + 4, y + 5); y += 16;
+  });
+  doc.save(`qrcad_batch_report_${stamp()}.pdf`); toast('Batch report exported as PDF', 'ok');
+};
+
+// ---------- history
+let HIST = [];
+async function loadHistory() { try { HIST = await api('/api/history'); } catch { return; } renderHistory(); }
+function renderHistory() {
+  const card = h => `<div class="hitem"><div><small>${ago(h.t)}</small><b>${esc(h.query_name)}</b><div class="t">Top match: ${esc(h.top || '—')}${h.score != null ? ` (${(100 * h.score).toFixed(1)}%)` : ''} · ${esc(h.db.name)}</div></div>
+     <button class="btn sm" data-open="${h.id}">Open</button><button class="btn sm danger" data-del="${h.id}">Delete</button></div>`;
+  $('histList').innerHTML = HIST.length ? `<div class="timeline">${HIST.map(card).join('')}</div>` : '<div class="empty"><b>No searches yet</b>Run a single search and it will appear here.</div>';
+  $('homeHist').innerHTML = HIST.length ? `<div class="timeline">${HIST.slice(0, 3).map(card).join('')}</div>` : '<div class="empty">No searches yet</div>';
+}
+document.addEventListener('click', async e => {
+  const o = e.target.closest('[data-open]'), d = e.target.closest('[data-del]');
+  if (o) { try { const h = await api('/api/history/' + o.dataset.open); go('search'); showResult(h); } catch (err) { toast(err.message, 'err'); } }
+  if (d) { await api('/api/history/' + d.dataset.del, {method: 'DELETE'}); loadHistory(); }
+});
+$('btnClearHist').onclick = async () => { if (!HIST.length || !confirm('Delete all saved searches?')) return; await api('/api/history', {method: 'DELETE'}); loadHistory(); toast('History cleared', 'ok'); };
+
+// ---------- help / settings
+function modal(html) { $('mbody').innerHTML = html + '<div style="text-align:right;margin-top:18px"><button class="btn pri" id="mclose">Close</button></div>'; $('modal').classList.add('show'); $('mclose').onclick = () => $('modal').classList.remove('show'); }
+$('modal').onclick = e => { if (e.target === $('modal')) $('modal').classList.remove('show'); };
+$('btnHelp').onclick = () => modal(`<h2>How QRCAD works</h2>
+  <ol><li><b>Database:</b> add a folder of STL files and build its cache. Each part is measured once with 15 shape descriptors (${ST?.pipeline.feature_dim ?? 781} numbers); later builds only process new or changed files.</li>
+  <li><b>Search:</b> upload one STL. It is measured the same way and compared with every part in the active database. Results are ranked by similarity; click one to compare it in 3D and see which descriptors make it match.</li>
+  <li><b>Batch:</b> search a whole folder at once and export the matches as CSV or PDF.</li></ol>
+  <p>The descriptors do not change when a part is moved, rotated, mirrored or scaled, so the same part exported differently still matches.</p>
+  <h3>The 15 descriptors</h3><table>${Object.values(INFO).map(([a, b]) => `<tr><td>${esc(a)}</td><td>${esc(b)}</td></tr>`).join('')}</table>`);
+$('btnSettings').onclick = () => {
+  const p = ST?.pipeline || {}, th = localStorage.getItem('theme') || 'auto';
+  modal(`<h2>Settings</h2><h3>Appearance</h3><div class="field" style="margin:0"><select id="themeSel"><option value="auto">Match system</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
+   <h3>Pipeline</h3><p>Set in <code>src/config.toml</code>; changing descriptor settings requires a cache rebuild.</p>
+   <table><tr><td>Descriptors</td><td>${p.descriptors} blocks · ${p.feature_dim} dims</td></tr><tr><td>Fusion</td><td>${esc(p.fusion)}</td></tr><tr><td>Index backend</td><td>${esc(p.backend)}</td></tr><tr><td>Worker processes</td><td>${p.workers}</td></tr></table>`);
+  $('themeSel').value = th; $('themeSel').onchange = e => { setTheme(e.target.value); };
+};
+function setTheme(t) { try { localStorage.setItem('theme', t); } catch {} if (t === 'auto') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t; }
+try { const t = localStorage.getItem('theme'); if (t && t !== 'auto') document.documentElement.dataset.theme = t; } catch {}
+
+// ---------- start
+go(location.hash.slice(1) || 'home');
+poll(); loadDbs(); loadHistory(); loadBatch();
 </script></body></html>

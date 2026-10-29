@@ -38,7 +38,7 @@ PHYSICS / DOMAIN CONTEXT:
       vector does not depend on which other descriptors are enabled.
 
 AUTHOR: Aarsh Jain
-LAST MODIFIED: 2026-09-23
+LAST MODIFIED: 2026-10-29
 ================================================================================
 """
 
@@ -52,7 +52,7 @@ import os
 import time
 import zlib
 from collections import deque
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from concurrent.futures import FIRST_COMPLETED, ProcessPoolExecutor, wait
 from concurrent.futures.process import BrokenProcessPool
 from dataclasses import dataclass, field
@@ -341,7 +341,8 @@ def _run_jobs(jobs: list[dict[str, Any]], cfg: Config, device: str) -> Iterator[
         yield job, extract_file(job["path"], job["names"], *common)
 
 
-def build(cfg: Config, rebuild: bool = False) -> BuildReport:
+def build(cfg: Config, rebuild: bool = False,
+          progress: Callable[[int, int], None] | None = None) -> BuildReport:
     """
     Build or incrementally refresh the cache and index for all configured datasets.
 
@@ -350,6 +351,9 @@ def build(cfg: Config, rebuild: bool = False) -> BuildReport:
     cfg : Config
     rebuild : bool
         Ignore existing caches (recompute everything).
+    progress : callable, optional
+        Called as progress(files_done, files_to_extract) before the first
+        file and after each one (for UIs).
 
     Returns
     -------
@@ -389,6 +393,8 @@ def build(cfg: Config, rebuild: bool = False) -> BuildReport:
                 len(entries), datasets, len(jobs), device)
     failures: list[tuple[str, str]] = []
     n_vec = 0
+    if progress:
+        progress(0, len(jobs))
     if jobs:
         with tqdm(total=len(jobs), desc="extracting", unit="file") as bar:
             for job, res in _run_jobs(jobs, cfg, device):
@@ -408,6 +414,8 @@ def build(cfg: Config, rebuild: bool = False) -> BuildReport:
                     failures.append((name, f"{dname}: {msg}"))
                     logger.warning("%s: descriptor %s failed: %s", name, dname, msg)
                 bar.update(1)
+                if progress:
+                    progress(bar.n, len(jobs))
 
     for ds, cache in caches.items():
         mine = [e for e in entries if e["dataset"] == ds]
@@ -497,20 +505,46 @@ def query(path: Path, cfg: Config, top_k: int | None = None) -> QueryResult:
     -------
     QueryResult
     """
-    k = int(top_k or cfg.top_k)
     state, comp, store = load_state(cfg)
-    N = len(state.ids)
-    k = min(k, N)
     t0 = time.perf_counter()
-    device = resolve_device(cfg.device)
-    res = extract_file(str(path), state.names, cfg.descriptor_params, device,
+    res = extract_file(str(path), state.names, cfg.descriptor_params, resolve_device(cfg.device),
                        cfg.seed, cfg.n_samples, cfg.scale_rule, math.inf)
     if res["file_error"] or res["err"]:
         raise DescriptorError(f"query {path}: {res['file_error'] or res['err']}")
-    t_extract = (time.perf_counter() - t0) * 1e3
+    vectors = {n: v for n, (v, _) in res["ok"].items()}
+    return rank_vectors(vectors, Path(path), cfg, state, comp, store, top_k,
+                        extract_ms=(time.perf_counter() - t0) * 1e3)
 
+
+def rank_vectors(vectors: dict[str, np.ndarray], path: Path, cfg: Config, state: IndexState,
+                 comp: Compressor, store: VectorStore, top_k: int | None = None,
+                 extract_ms: float = float("nan")) -> QueryResult:
+    """
+    Rank the database against already-extracted query descriptors.
+
+    Lets callers extract many queries in parallel (_run_jobs) and load the
+    index once (batch search).
+
+    Parameters
+    ----------
+    vectors : dict[str, np.ndarray]
+        Raw descriptor vector per name in state.names (extract_file "ok").
+    path : Path
+        The query STL (only hashed, for the exact-match flag).
+    cfg, state, comp, store
+        Config and the loaded index (load_state).
+    top_k : int, optional
+        Overrides [database].top_k.
+    extract_ms : float
+        Extraction time to report in timing_ms [ms].
+
+    Returns
+    -------
+    QueryResult
+    """
+    k = min(int(top_k or cfg.top_k), len(state.ids))
     t1 = time.perf_counter()
-    qb = {n: state.block(n, res["ok"][n][0]) for n in state.names}
+    qb = {n: state.block(n, vectors[n]) for n in state.names}
     sims = {n: (state.block(n, state.raw[n]) @ qb[n][0]).astype(np.float64) for n in state.names}
     ranks = {n: rank_matrix(sims[n][None, :])[0] for n in state.names}
     if cfg.fusion == "rank_fusion":
@@ -542,7 +576,7 @@ def query(path: Path, cfg: Config, top_k: int | None = None) -> QueryResult:
     return QueryResult(query_path=str(path), query_sha256=qsha,
                        query_in_database=qsha in set(state.shas), fusion=cfg.fusion,
                        descriptors=list(state.names), hits=hits,
-                       timing_ms={"extract": t_extract, "search": t_search})
+                       timing_ms={"extract": extract_ms, "search": t_search})
 
 
 def evaluate(cfg: Config) -> dict[str, Any]:
@@ -591,4 +625,5 @@ def evaluate(cfg: Config) -> dict[str, Any]:
 #
 # CHANGELOG:
 #   2026-09-23  Initial implementation
+#   2026-10-29  build(progress=...) callback; rank_vectors() split out of query() for batch search
 # ==============================================================================

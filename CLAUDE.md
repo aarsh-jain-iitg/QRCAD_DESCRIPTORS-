@@ -20,6 +20,8 @@ src/database/           VectorStore ABC; numpy_store.py; faiss_store.py (flat, H
 src/compression/        Compressor ABC; identity ("none") and PCA
 src/report.py           terminal table, report.html (three.js), results.png, results.json
 src/sample_dataset.py   synthetic 7-class dataset used when dataset/ is empty
+app.py, static/         web app: any folder = database (own cache in cache/db/<id>/),
+                        search / batch / history; app state in cache/app/
 tests/                  pytest: descriptors (invariance etc.), infrastructure (cache, backends, e2e)
 dataset/<ds>/<class>/*.stl   input (class label = parent folder)
 cache/                  generated: <ds>/{vectors.npz, manifest.json}, _index/ (fitted index)
