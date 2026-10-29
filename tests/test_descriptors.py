@@ -215,6 +215,18 @@ def test_pdf_reference_values(tmp_path):
     assert outer[5] > 5 * outer[4]                                  # harmonic 6 peak
 
 
+def test_thin_wall_and_micro_void(tmp_path):
+    """Regressions: a wall thinner than the curvature patch, and a tiny sealed void."""
+    plate = compute_all(prepare_from_mesh(trimesh.creation.box([1.0, 1.0, 0.005]), tmp_path, "thin"))
+    assert plate["curvature"][-1] == pytest.approx(1.0)            # all flat, not empty
+
+    void = trimesh.creation.box([1e-3] * 3)
+    void.invert()                                                   # inner wall faces inward
+    holed = trimesh.util.concatenate([trimesh.creation.box(), void])
+    t1 = compute_all(prepare_from_mesh(holed, tmp_path, "void"))["t1"]
+    np.testing.assert_allclose(t1[[0, 2]], [1.0, 1.0])              # 1 piece, 1 hollow
+
+
 def test_d4_gpu_matches_cpu(tmp_path):
     torch = pytest.importorskip("torch")
     if not torch.cuda.is_available():

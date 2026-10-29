@@ -33,9 +33,11 @@ PHYSICS / DOMAIN CONTEXT:
       Bend strength = sqrt((k1^2+k2^2)/2), times sqrt(A/(4 pi)) to remove
       size (a ball then has bend strength 1).
     - Neighbours: points within 0.02 D_diam, at most 30 (keeps it fast).
-    - Points next to a sharp edge (a neighbour faces > 20 deg away) are
-      skipped; DAD handles edges. Points with fewer than 6 neighbours are
-      skipped too (not enough to fit a patch).
+    - Neighbours facing more than 120 deg away are the far skin of a wall
+      thinner than the patch radius; they are left out of the patch.
+    - Points next to a sharp edge (a remaining neighbour faces > 20 deg
+      away) are skipped; DAD handles edges. Points with fewer than 6
+      neighbours are skipped too (not enough to fit a patch).
     - Our choices (not in the PDF): "flat" means bend strength < 0.1 (10x
       flatter than a ball of the same area); curved values go into
       log-spaced bins from 0.1 to 100.
@@ -44,7 +46,7 @@ PHYSICS / DOMAIN CONTEXT:
       solves all patches at once; same neighbours as the CPU (except exact ties).
 
 AUTHOR: Aarsh Jain
-LAST MODIFIED: 2026-10-21
+LAST MODIFIED: 2026-10-29
 ================================================================================
 """
 
@@ -59,6 +61,7 @@ from src.descriptors.base import Descriptor, hellinger, resolve_torch_device
 
 # ── CONSTANTS ─────────────────────────────────────────────────────────────────
 KNN_CHUNK = 1024            # [-] GPU: points processed per batch (1024 x n float64 = 160 MB at n = 2e4)
+BACKFACE_COS = -0.5         # [-] neighbour facing > 120 deg away = far skin of a thin wall, not in the patch
 
 
 # ── HELPER / UTILITY FUNCTIONS ────────────────────────────────────────────────
@@ -90,8 +93,9 @@ def _quadric_numpy(P: np.ndarray, N: np.ndarray, r: float, k_max: int, cos_tau: 
     idx, dist = idx[:, 1:], dist[:, 1:]                # drop the point itself
     valid = idx < n
     safe = np.where(valid, idx, 0)
-    # near a sharp edge if any neighbour faces more than tau away
     cosang = np.einsum("ikj,ij->ik", N[safe], N)
+    valid &= cosang >= BACKFACE_COS                      # drop the far skin of a thin wall
+    # near a sharp edge if any remaining neighbour faces more than tau away
     crease = np.any(valid & (cosang < cos_tau), axis=1)
     smooth = ~crease & (valid.sum(axis=1) >= min_nb)
     if not np.any(smooth):
@@ -126,9 +130,9 @@ def _quadric_torch(P: np.ndarray, N: np.ndarray, r: float, k_max: int, cos_tau: 
         dist.append(dk[:, 1:])
         idx.append(ik[:, 1:])
     dist, idx = torch.cat(dist), torch.cat(idx)
-    valid = dist < r
-    # near a sharp edge if any neighbour faces more than tau away
     cosang = (Nt[idx] * Nt[:, None, :]).sum(dim=2)
+    valid = (dist < r) & (cosang >= BACKFACE_COS)        # drop the far skin of a thin wall
+    # near a sharp edge if any remaining neighbour faces more than tau away
     crease = (valid & (cosang < cos_tau)).any(dim=1)
     smooth = ~crease & (valid.sum(dim=1) >= min_nb)
     if not bool(smooth.any()):
@@ -173,7 +177,7 @@ class CurvatureShapeIndex(Descriptor):
     # bend strength = sqrt((k1^2 + k2^2) / 2) * sqrt(A / (4 pi))
 
     name = "curvature"
-    version = "1"
+    version = "2"
     metric = "hellinger"
     defaults = {"si_bins": 12, "cv_bins": 8, "radius_frac": 0.02, "k_max": 30,
                 "tau_deg": 20.0, "flat_eps": 0.1, "cv_max": 100.0, "min_neighbors": 6}
@@ -228,4 +232,6 @@ class CurvatureShapeIndex(Descriptor):
 #   2026-09-23  Initial implementation
 #   2026-10-04  optional GPU version (device = cuda)
 #   2026-10-21  Plain-language comments and docstrings (no code change)
+#   2026-10-29  v2: far-skin neighbours (thin walls) left out of the patch instead
+#               of marking a sharp edge; a 2 mm plate read as empty before
 # ==============================================================================

@@ -173,5 +173,6 @@ A warm single-process query costs ≈0.5–2 s of extraction and ~1 ms of search
 | 2026-10-04 | Added `generate_ss.py`: batch per-descriptor PNGs, part renders, A/B cosine / change / re-seed noise for the descriptor-alignment deck |
 | 2026-10-15 | Added `cosine_table.py` (double-clickable A/B cosine table per descriptor); regenerated `outputs/descriptor_ss` with the current descriptors |
 | 2026-10-21 | Descriptors: plain-language comments and docstrings in all 15 descriptor files + `base.py` / `__init__.py` (no code change, AST-identical). `SENDING/` and `SENDING.zip` removed from the repo (kept locally, git-ignored) |
+| 2026-10-29 | Recheck of all 15 descriptors on 120 `small_set` files. Curvature v2: far-skin neighbours of thin walls are dropped from the patch instead of marking a sharp edge (a 2 mm plate gave an empty vector; 37/120 files lost > 10 % of samples). T1 v2: sealed surfaces are hollows by volume sign alone (tiny voids were counted as pieces in 38/120 files). Regression test `test_thin_wall_and_micro_void` |
 | 2026-10-21 | README: plain-language "What This Does" and a new "The 15 Descriptors, in Plain Words" table (what each measures, what it tells apart, example test pair) |
 | 2026-10-21 | README: File Map and Physics / Domain Assumptions rewritten in plain language |

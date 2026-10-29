@@ -116,6 +116,11 @@ stores a signature of the config; `query()` refuses a mismatched index.
 - **Curvature:** radius r = 0.02·D_diam (PDF) capped at 30 nearest neighbours
   (Complexity PDF uses k-NN); flat threshold cCV < 0.1 and log bins on [0.1, 100]
   are my choices (not in the PDF); κ > 0 convex. Facets wider than r read as flat.
+  Neighbours with n̂ᵢ·n̂ⱼ < −0.5 (far skin of a wall thinner than r) are dropped from
+  the patch, not treated as a crease (v2; before, thin plates gave an empty vector).
+- **T1:** a sealed component (no boundary loop) is a cavity iff its volume, taken about
+  its own centroid, is < 0 (v2: micro voids used to count as bodies). Open components
+  keep the |V| > 1e-9·A^1.5 tolerance.
 - **SHPS:** l = 2..16 including odd l (PDF formula / length 15; prose says even).
 - **PHD:** grid b∈[0,0.5], p∈[0,0.25], σ = 0.05, p_max = 0.1 (unspecified in PDF).
   PD0 = ordinary H0, PD1 = ordinary + relative H1, Ext1 = extended H1.

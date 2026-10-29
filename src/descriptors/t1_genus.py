@@ -27,12 +27,13 @@ PHYSICS / DOMAIN CONTEXT:
       (eq. 24). Never below 0, even for broken meshes.
     - A connected surface is a set of triangles joined through shared edges.
     - Each surface's enclosed volume tells outside skin (positive) from the
-      wall of an inner hollow (negative). Near-zero volumes (open sheets)
-      count as pieces.
+      wall of an inner hollow (negative). A sealed surface is judged by the
+      sign alone, so even a tiny void counts as a hollow; an open sheet
+      counts as a hollow only if its volume is clearly negative.
     - Pure counts: moving, turning, mirroring or scaling changes nothing.
 
 AUTHOR: Aarsh Jain
-LAST MODIFIED: 2026-10-21
+LAST MODIFIED: 2026-10-29
 ================================================================================
 """
 
@@ -47,7 +48,7 @@ from scipy.sparse.csgraph import connected_components
 from src.descriptors.base import Descriptor
 
 # ── CONSTANTS ─────────────────────────────────────────────────────────────────
-VOLUME_TOL = 1e-9        # [-] |volume| / area^(3/2) below this means an open sheet
+VOLUME_TOL = 1e-9        # [-] open sheet: |volume| / area^(3/2) below this is not a hollow
 
 
 # ── HELPER / UTILITY FUNCTIONS ────────────────────────────────────────────────
@@ -67,7 +68,7 @@ class T1Genus(Descriptor):
     # output = [#pieces, log(1 + total holes), #hollows, total open loops]
 
     name = "t1"
-    version = "1"
+    version = "2"
     metric = "l2"
     defaults: dict = {}
 
@@ -108,11 +109,17 @@ class T1Genus(Descriptor):
         chi = Vc - Ec + Fc
         g = np.maximum(0.0, (2 - chi - bc) / 2.0)
 
+        # enclosed volume of each surface, measured from its own centre so tiny
+        # sealed voids far from the origin keep the right sign
         tri = tm.triangles
+        cen = np.stack([np.bincount(comp, weights=tri[:, :, k].mean(axis=1), minlength=n_comp)
+                        for k in range(3)], axis=1) / np.maximum(Fc, 1)[:, None]
+        tri = tri - cen[comp][:, None, :]
         vol = np.einsum("ij,ij->i", tri[:, 0], np.cross(tri[:, 1], tri[:, 2])) / 6.0
         Vol = np.bincount(comp, weights=vol, minlength=n_comp)
+        # sealed surface: the sign decides; open sheet: only a clearly negative volume
         tol = VOLUME_TOL * mesh.area ** 1.5
-        cavities = int(np.sum(Vol < -tol))
+        cavities = int(np.sum(np.where(bc == 0, Vol < 0.0, Vol < -tol)))
         # [#pieces, log(1 + holes), #hollows, #open loops] (eq. 25)
         return np.array([n_comp - cavities, math.log1p(float(g.sum())), cavities, float(bc.sum())])
 
@@ -132,4 +139,6 @@ class T1Genus(Descriptor):
 # CHANGELOG:
 #   2026-09-23  Initial implementation
 #   2026-10-21  Plain-language comments and docstrings (no code change)
+#   2026-10-29  v2: sealed surfaces judged by volume sign (about their own centre);
+#               tiny voids were counted as pieces before
 # ==============================================================================
