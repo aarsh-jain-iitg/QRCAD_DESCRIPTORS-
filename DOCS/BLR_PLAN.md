@@ -26,6 +26,8 @@ Coding standard: `aarsh-coding-style` (in this repo: `SKILLS/SKILL.md`). That me
 > (L2's best exponent is p = 1, i.e. L2 = L1, so that family contains a duplicate; with the 4 distinct comparisons Holm p = 0.030): borderline. L1r vs L3 not tested.
 > Blocks with eps_b > 0.2: DAD 0.97, PAF 0.67, CURV 0.58, T1 0.27. Latency S2+S3 2.3 ms (K = N = 299), 1.3 ms (K = 100). Stage-1 R@K = 1.0 for K >= 25.
 > Not done: R01-R15 ladder acceptance test (STL files absent), Phase 8 (needs labels / MCB-A).
+>
+> **Queued for the Phase 6 boundary (2026-11-24):** the CRS-A harmonics change — see the first item of Phase 6. It widens the descriptor contract and invalidates these Gate 5 numbers, so it must not land mid-plan.
 
 ---
 
@@ -325,6 +327,9 @@ This phase depends only on the registry and the null model, so it works before a
   If L3 ≤ L1, debug the metric, g0 and ω choices before any learning.
 
 ### Phase 6: L4, the monotone GA2M residual
+- [ ] **Decide first — queued descriptor change (CRS-A harmonics, queued 2026-11-24).** CRS-A **truncates** high counts rather than aliasing them: `n_phi = 256` gives a Nyquist limit of 128, so a 40-fold tooth pattern produces a correctly placed peak at m = 40, but `_compute` keeps only `A[1:33]`. Tooth, spline, spoke and vane counts above 32 are computed and then discarded, which is why 40 vs 41 teeth tie EXACT (blind-spot Problem 5, `outputs/QRCAD_Blind_Spots_Problem_Cause_Fix.pdf`).
+      Two options. (a) `harmonics = 32 → 128` in `src/config.toml`: no new maths and no extra sampling, but `crs_a` goes 128 → 512 dims and the fused vector 781 → 1165, which breaks `N_DIM = 781` and every derived slice in `src/blr/blocks.py`, the `reshape(4, 32)` assertion in `tests/test_descriptors.py`, and `assert sum(d_b) == 781` in §3 — and it invalidates the Gate 5 results (ε_b, ladder MRR, g0 curves), so Phases 2–5 must be re-run. (b) **Preferred:** record each band's dominant order as an explicit integer, 4 dims instead of 384 (`crs_a` 128 → 132, fused 785), which keeps the re-sync small; a count belongs in the vector as a count, not as a smeared magnitude spectrum.
+      No `version` bump is needed for (a): `harmonics` is a descriptor param and is already in the cache key, so only `crs_a` entries invalidate. Option (b) changes the maths, so it does need one.
 - [ ] `pair_features.py`: `pair_features(q_idx or x_q, C, model) -> φ: (K, B, 5), w: (K, B)`. Guard MAD = 0: when every candidate is equidistant, set z = 0.
 - [ ] Training rows, part-disjoint 5 folds. For each training part p and each augmentation a: query = T_a(p), candidates C = the gallery. Label 1 for the original p, 0 for every other part. There are **no class labels**.
       Subsample negatives to the top 100 by prior score (hard negatives) plus 20 random negatives. Apply block dropout: for each row, with probability 0.15, pick a random block and set w_b = 0 and its φ_b to NaN.
