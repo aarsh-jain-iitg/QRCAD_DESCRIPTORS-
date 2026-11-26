@@ -143,7 +143,8 @@ stores a signature of the config; `query()` refuses a mismatched index.
   sits in NCF, curvature, CRS-A, MTS. NCF pairs 2e5 → 3.2e6 and curvature n_pool 2e4 → 1.2e5
   cut their worst case ~8x (0.84 → 0.10, 0.50 → 0.06) for +0.95 s/part. Still open: CRS-A on
   an axisymmetric part has near-zero raw signal (washer block norm 0.048 vs bracket 1.12) and
-  the block transform L2-normalises that noise up to full weight; MTS max 0.29.
+  the block transform L2-normalises that noise up to full weight (queued with the other
+  CRS-A fault in DOCS/BLR_PLAN.md Phase 6, same fix); MTS max 0.29.
   Averaging k seeds is strictly dominated by one run with k x the samples (and mints k cache
   keys); a dead-zone/tolerance in the metric has no literature support and would break the
   near-duplicate discrimination CAD retrieval needs. Notes: research_notes/Descriptor sampling noise/.
