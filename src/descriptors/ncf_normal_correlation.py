@@ -96,4 +96,8 @@ class NCFNormalCorrelation(Descriptor):
 #   2026-09-23  Initial implementation
 #   2026-10-04  optional GPU version (device = cuda)
 #   2026-10-21  Plain-language comments and docstrings (no code change)
+#   2026-11-26  pairs 2e5 -> 3.2e6 in config: each bin averages a shell of pairs,
+#               so 2e5 left some shells nearly empty; run-to-run distance on a
+#               noisy real part 0.56 -> 0.09, at ~0.25 s/part. The 2e4 point pool
+#               is not the limit here (60k points changed nothing).
 # ==============================================================================

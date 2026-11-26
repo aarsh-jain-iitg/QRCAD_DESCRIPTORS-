@@ -49,7 +49,7 @@ chunk = 4096
 
 [descriptors.ncf]                 # g(m) = (1/S) sum (n_i.n_j) 1[r^_ij in B_m]
 bins  = 32
-pairs = 200000
+pairs = 3200000
 
 [descriptors.lbe]                 # log(lambda_k A / 4 pi k)
 K            = 30
@@ -68,6 +68,7 @@ tau_deg       = 20.0
 flat_eps      = 0.1
 cv_max        = 100.0
 min_neighbors = 6
+n_pool        = 120000
 
 [descriptors.crs_r]               # rho^(a) = |(p - c) x e_a| / D_diam
 bins_axis  = 64

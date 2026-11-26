@@ -161,7 +161,7 @@ def _quadric_torch(P: np.ndarray, N: np.ndarray, r: float, k_max: int, cos_tau: 
 
 def _tangent_frames(n: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
     """Two fixed directions (e_x, e_y) lying flat on the surface, for unit normals n (N,3)."""
-    # points used: all 2e4 surface samples (pipeline.n_samples), each fitted on <= 30 neighbours (params.k_max)
+    # points used: 1.2e5 surface samples (params.n_pool), each fitted on <= 30 neighbours (params.k_max)
     helper = np.where(np.abs(n[:, [0]]) < 0.9, [[1.0, 0.0, 0.0]], [[0.0, 1.0, 0.0]])
     ex = np.cross(n, helper)
     ex /= np.linalg.norm(ex, axis=1, keepdims=True)
@@ -180,7 +180,8 @@ class CurvatureShapeIndex(Descriptor):
     version = "2"
     metric = "hellinger"
     defaults = {"si_bins": 12, "cv_bins": 8, "radius_frac": 0.02, "k_max": 30,
-                "tau_deg": 20.0, "flat_eps": 0.1, "cv_max": 100.0, "min_neighbors": 6}
+                "tau_deg": 20.0, "flat_eps": 0.1, "cv_max": 100.0, "min_neighbors": 6,
+                "n_pool": 120_000}
 
     def _setup(self) -> None:
         self.n_hist = int(self.params["si_bins"]) * int(self.params["cv_bins"])
@@ -188,7 +189,9 @@ class CurvatureShapeIndex(Descriptor):
 
     def _compute(self, mesh, rng: np.random.Generator) -> np.ndarray:
         p = self.params
-        s = mesh.samples
+        # own pool: each point is fitted on its own neighbourhood, so the noise of
+        # this block falls with the point count and not with any tuple count
+        s = mesh.sample_pool(int(p["n_pool"]))
         r = float(p["radius_frac"]) * mesh.diameter
         args = (s.points, s.normals, r, int(p["k_max"]),
                 math.cos(math.radians(float(p["tau_deg"]))), int(p["min_neighbors"]))
@@ -234,4 +237,6 @@ class CurvatureShapeIndex(Descriptor):
 #   2026-10-21  Plain-language comments and docstrings (no code change)
 #   2026-10-29  v2: far-skin neighbours (thin walls) left out of the patch instead
 #               of marking a sharp edge; a 2 mm plate read as empty before
+#   2026-11-26  own sample pool (params.n_pool = 1.2e5, was pipeline.n_samples =
+#               2e4): run-to-run distance on a noisy real part 0.50 -> 0.06
 # ==============================================================================

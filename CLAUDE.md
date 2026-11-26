@@ -59,10 +59,10 @@ multiplied by √w, concatenated and L2-normalised (PDF eq. 31).
 | 3 | triangle | triangle_a3_d3.py | 64 | 64 | hellinger | T R S M | θ = atan2(‖u×w‖, u·w); Â = ½‖u×w‖ / D∅² | S = 2e5 triples of n = 2e4 |
 | 4 | d4 | d4_tetrahedron_volume.py | 33 | 32 | hellinger | T R S M | V = ⅙ \|det[p₂−p₁, p₃−p₁, p₄−p₁]\|; [hist(∛(V/D∅³)), γ₁(V)] | S = 2e5 quadruples of n = 2e4 |
 | 5 | shps | shps_orientation_spectrum.py | 15 | 0 | l2 | T R S M | P̃ₗ = 4π/(2ℓ+1) Σₘ c²ₗₘ, ℓ = 2..16 | all faces (exact) |
-| 6 | ncf | ncf_normal_correlation.py | 32 | 0 | l2 | T R S M | g(m) = (1/S) Σ (n̂ᵢ·n̂ⱼ) 1[r̂ᵢⱼ ∈ Bₘ] | S = 2e5 pairs of n = 2e4 |
+| 6 | ncf | ncf_normal_correlation.py | 32 | 0 | l2 | T R S M | g(m) = (1/S) Σ (n̂ᵢ·n̂ⱼ) 1[r̂ᵢⱼ ∈ Bₘ] | S = 3.2e6 pairs of n = 2e4 |
 | 7 | lbe | lbe_laplace_beltrami.py | 30 | 0 | l2 | T R S M | L φₖ = λₖ M φₖ; log(λₖ A / 4πk) | all vertices (>= 1000) |
 | 8 | dad | dad_dihedral_angle.py | 38 | 36 | hellinger | T R S M | θₑ = π + σₑ arccos(n̂ᵢ·n̂ⱼ); Λ, H = ½ Σ (π − θₑ) ℓₑ / √A | all edges (exact) |
-| 9 | curvature | curvature_shape_index.py | 97 | 96 | hellinger | T R S M | SI = (2/π) atan2(κ₁+κ₂, κ₁−κ₂); CV = √(½(κ₁²+κ₂²)) | n = 2e4 samples, ≤ 30 nbrs each |
+| 9 | curvature | curvature_shape_index.py | 97 | 96 | hellinger | T R S M | SI = (2/π) atan2(κ₁+κ₂, κ₁−κ₂); CV = √(½(κ₁²+κ₂²)) | n = 1.2e5 samples (own n_pool), ≤ 30 nbrs each |
 | 10 | crs_r | crs_r_ring_profile.py | 128 | 128 | hellinger | T R S M | ρ⁽ᵃ⁾ = ‖(p − c) × eₐ‖ / D∅ | n = 2e4 samples |
 | 11 | t1 | t1_genus.py | 4 | 0 | l2 | T R S M | gᶜ = ½(2 − χᶜ − bᶜ); [#bodies, log(1+g), #cavities, Σ bᶜ] | whole mesh (exact) |
 | 12 | phd | phd_persistent_homology.py | 77 | 75 | hellinger | T R S M | I(x,y) = Σ w(p) exp(−((x−b)² + (y−p)²) / 2σ²) | all vertices (exact) |
@@ -137,6 +137,16 @@ stores a signature of the config; `query()` refuses a mismatched index.
   ~V^1.3 on very fine meshes.
 - **MTS:** 16-ray cone pattern (1 + 5 @15° + 10 @30°) oriented toward the centroid,
   so it is rotation/reflection covariant. Needs `embreex` for speed.
+- **Sampling noise (measured 2026-11-26, 20 real parts x 4 seeds):** the seed is fixed, so
+  one file always gives one vector; re-tessellation adds nothing beyond a seed change.
+  SHPS, LBE, DAD, T1, PAF are exact (0.0); D1/D2/triangle/D4/CRS-R are ≤ 1e-3. All the noise
+  sits in NCF, curvature, CRS-A, MTS. NCF pairs 2e5 → 3.2e6 and curvature n_pool 2e4 → 1.2e5
+  cut their worst case ~8x (0.84 → 0.10, 0.50 → 0.06) for +0.95 s/part. Still open: CRS-A on
+  an axisymmetric part has near-zero raw signal (washer block norm 0.048 vs bracket 1.12) and
+  the block transform L2-normalises that noise up to full weight; MTS max 0.29.
+  Averaging k seeds is strictly dominated by one run with k x the samples (and mints k cache
+  keys); a dead-zone/tolerance in the metric has no literature support and would break the
+  near-duplicate discrimination CAD retrieval needs. Notes: research_notes/Descriptor sampling noise/.
 - **Fusion:** z-score applies to scalar dims only (histograms stay Hellinger, PDF eq. 31);
   PCA is global on the fused vector, not per block. PQ not implemented.
 - **GPU:** only D4 has a torch path; measured no faster than CPU (86 vs 77 ms) plus
