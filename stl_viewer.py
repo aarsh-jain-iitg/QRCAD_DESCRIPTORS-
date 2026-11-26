@@ -1,17 +1,54 @@
-# Simple STL viewer for the terminal.
-# 1. Put your STL file path below.
-# 2. Run:  python stl_view.py
-# Press Ctrl+C to quit.
+"""
+================================================================================
+FILE: stl_viewer.py
+================================================================================
+PURPOSE:
+    Spinning ASCII-art preview of one STL file in the terminal. No GUI, no
+    trimesh: a minimal binary/ASCII STL parser and a software rasterizer
+    straight to terminal characters, for a quick look without opening a
+    full viewer.
 
-STL_FILE = r"C:\Users\aarsh\Desktop\PARIKALP\NEW_QCAD\testing files\R02B_spider_paired.stl"
+INPUTS:
+    - CLI: optional STL path (default: DEFAULT_STL below).
 
-import math, os, shutil, struct, sys, time
+OUTPUTS:
+    - Terminal: a spinning shaded render, redrawn in place until Ctrl+C.
+
+DEPENDENCIES:
+    stdlib      : math, os, shutil, struct, sys, time
+    third-party : numpy
+
+AUTHOR: Aarsh Jain
+LAST MODIFIED: 2026-11-24
+================================================================================
+"""
+
+import math
+import os
+import shutil
+import struct
+import sys
+import time
+from pathlib import Path
+
 import numpy as np
 
+# ── PATH VARIABLES ────────────────────────────────────────────────────────────
+ROOT_DIR = Path(__file__).resolve().parent                              # project root
+DEFAULT_STL = ROOT_DIR / "testing files" / "R02B_spider_paired.stl"     # used if no CLI arg
+
+# ── CONSTANTS ─────────────────────────────────────────────────────────────────
 CHARS = np.array(list(".,-~:;=!*#$@"))  # dark -> bright
+SPIN_STEP = 0.08          # [rad/frame] rotation per redraw
+FRAME_DELAY_S = 0.05      # [s] redraw interval
+TILT_DEG = 30.0           # [deg] fixed downward tilt
+LIGHT_DIR = np.array([-0.4, -1.0, 0.6])  # unnormalised light direction
+MAX_SAMPLE_STEPS = 300    # cap on per-triangle fill resolution
 
 
+# ── HELPER / UTILITY FUNCTIONS ────────────────────────────────────────────────
 def load_stl(path):
+    """Read a binary or ASCII STL into a (n_tris, 3, 3) float array of vertices."""
     with open(path, "rb") as f:
         data = f.read()
     # Binary STL: 80-byte header, triangle count, then 50 bytes per triangle
@@ -27,9 +64,10 @@ def load_stl(path):
 
 
 def render(tris, angle, W, H, radius):
-    # Spin around the vertical (Z) axis, then tilt 30 degrees to look from above
+    """Rasterize the mesh at the given spin angle into a (H, W) text frame."""
+    # Spin around the vertical (Z) axis, then tilt to look from above
     ca, sa = math.cos(angle), math.sin(angle)
-    ct, st = math.cos(math.radians(30)), math.sin(math.radians(30))
+    ct, st = math.cos(math.radians(TILT_DEG)), math.sin(math.radians(TILT_DEG))
     rz = np.array([[ca, -sa, 0], [sa, ca, 0], [0, 0, 1]])
     rx = np.array([[1, 0, 0], [0, ct, -st], [0, st, ct]])
     p = tris @ (rx @ rz).T  # x = right, y = depth, z = up
@@ -38,8 +76,7 @@ def render(tris, angle, W, H, radius):
     # Brightness from the angle between each face and the light
     n = np.cross(b - a, c - a)
     n /= np.linalg.norm(n, axis=1, keepdims=True) + 1e-12
-    light = np.array([-0.4, -1.0, 0.6])
-    light /= np.linalg.norm(light)
+    light = LIGHT_DIR / np.linalg.norm(LIGHT_DIR)
     shade = np.round(np.abs(n @ light) * (len(CHARS) - 1)).astype(int)
 
     # Terminal characters are about twice as tall as wide
@@ -48,7 +85,7 @@ def render(tris, angle, W, H, radius):
 
     # Fill each triangle with enough sample points to cover its screen area
     edge = np.max(np.abs(np.stack([sx - np.roll(sx, 1, 1), sy - np.roll(sy, 1, 1)])), axis=(0, 2))
-    steps = np.clip(np.ceil(edge).astype(int) + 1, 1, 300)
+    steps = np.clip(np.ceil(edge).astype(int) + 1, 1, MAX_SAMPLE_STEPS)
 
     cols, rows, depths, shades = [], [], [], []
     for s in np.unique(steps):
@@ -76,8 +113,9 @@ def render(tris, angle, W, H, radius):
     return "\n".join("".join(r) for r in img.reshape(H, W))
 
 
+# ── CLI ENTRYPOINT ────────────────────────────────────────────────────────────
 if __name__ == "__main__":
-    path = sys.argv[1] if len(sys.argv) > 1 else STL_FILE
+    path = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_STL
     tris = load_stl(path)
     pts = tris.reshape(-1, 3)
     tris = tris - (pts.min(0) + pts.max(0)) / 2  # center the model
@@ -92,7 +130,25 @@ if __name__ == "__main__":
             frame = render(tris, angle, W, H - 1, radius)
             sys.stdout.write("\033[H" + frame)
             sys.stdout.flush()
-            angle += 0.08
-            time.sleep(0.05)
+            angle += SPIN_STEP
+            time.sleep(FRAME_DELAY_S)
     except KeyboardInterrupt:
         print("\033[?25h")  # show cursor again
+
+# ==============================================================================
+# END OF FILE: stl_viewer.py
+# ==============================================================================
+# SUMMARY:
+#   Loads one STL and renders a spinning shaded ASCII preview in the terminal.
+#
+# USAGE EXAMPLE:
+#   $ python stl_viewer.py
+#   $ python stl_viewer.py "testing files/R02B_spider_paired.stl"
+#
+# KNOWN LIMITATIONS / TODO:
+#   - [ ] No camera controls; fixed tilt and spin rate.
+#
+# CHANGELOG:
+#   2026-11-24  Added required header/footer, PATH VARIABLES/CONSTANTS blocks;
+#               dropped the hardcoded absolute default path. No logic changes.
+# ==============================================================================
