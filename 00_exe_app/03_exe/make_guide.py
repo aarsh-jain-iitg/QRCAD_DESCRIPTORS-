@@ -347,7 +347,9 @@ def page_install_a(c: canvas.Canvas) -> None:
     w = PAGE_W - 2 * MARGIN
     half = (w - 8 * MM) / 2
 
-    y = para(c, "Double-click QRCAD_Setup_1.0.0.exe and follow the wizard. It takes under a minute.",
+    y = para(c, "Double-click QRCAD_Setup_1.0.0.exe and follow the wizard. It takes under a minute. "
+                "The very first launch afterwards takes up to a minute while Windows checks the "
+                "program; it opens in about a second from then on.",
              MARGIN, y, w, size=11, leading=5.5)
     y -= 6 * MM
 
@@ -549,10 +551,10 @@ def page_trouble(c: canvas.Canvas) -> None:
         ("Windows says \"Windows protected your PC\"",
          "Click More info, then Run anyway. QRCAD is not signed with a paid certificate yet, so "
          "Windows has no reputation record for it. The file you were sent is the whole program."),
-        ("The first launch is slow",
-         "Windows scans a program it has never seen before, which can take a while on the very first "
-         "run. The installer does most of that work for you while it finishes. Later launches open in "
-         "about a second."),
+        ("The first launch takes up to a minute",
+         "Windows checks a program it has never seen before, and QRCAD is a large one. On this "
+         "machine the first launch after installing took 53 seconds and every launch after it took "
+         "1.3 seconds. Nothing is wrong; it happens once."),
         ("The window is blank, or nothing opens",
          "QRCAD draws its window with Microsoft WebView2, which Windows 11 and most Windows 10 "
          "machines already have. Without it, QRCAD opens in your default web browser instead and "

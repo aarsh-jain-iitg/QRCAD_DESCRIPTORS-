@@ -69,10 +69,10 @@ Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Run]
-; Read the program through once so the antivirus scans it here, behind the installer's own
-; progress bar, instead of stalling the user's very first launch of a binary Windows has not
-; seen before. Costs a few seconds during install; saves a bad first impression.
-Filename: "{cmd}"; Parameters: "/c type ""{app}\{#AppExe}"" > nul";   StatusMsg: "Preparing {#AppName} for first launch..."; Flags: runhidden
+; Note: an earlier version read the program here to make Windows scan it behind the progress
+; bar. Measured on 2026-11-27 it made no difference - the first launch still took 53 s, while
+; later launches take 1.3 s - because Windows scans on execute, not on read. Removed: it only
+; added seconds to the install. The real fix is a signed binary (see sign.ps1).
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#StringChange(AppName, '&', '&&')}}"; \
   Flags: nowait postinstall skipifsilent
 

@@ -25,7 +25,7 @@ Build the exe (20-40 min, needs MSVC Build Tools):
 ```
 powershell -ExecutionPolicy Bypass -File 03_exe/build.ps1
 ```
-That also builds the installer. **Send `03_exe/QRCAD_Setup_1.0.0.exe` (72 MB).** The recipient
+That also builds the installer. **Send `03_exe/QRCAD_Setup_1.0.0.exe` (65 MB).** The recipient
 runs it, picks "just me" (no admin) or "all users", and gets QRCAD in the Start menu with an
 uninstaller. To rebuild only the installer after a UI change, run `03_exe/make_installer.ps1`
 (about 2 min, no recompile). Zipping `03_exe/QRCAD/` and sending that still works if someone
@@ -45,6 +45,18 @@ uninstalled on 2026-11-27 to free them; its installer is still at
 `qrcad_other\CADIM	est databse\QRCAD_Setup_v2.0.0.exe` and its data in `%APPDATA%\QRCAD` was
 kept. If it is ever reinstalled, give one of the two distinct names in `03_exe/installer.iss`,
 or the second install will overwrite the first.
+
+## Launch time
+
+Measured 2026-11-27 on the installed build: **the first launch takes about 53 s, every launch after
+it takes 1.3 s.** Windows scans a 135 MB binary it has never seen before, and that happens in the
+OS loader before any of this app's code runs, so nothing in the app can mask it. An earlier attempt
+to pre-warm the scan from the installer (reading the exe behind the progress bar) was measured and
+made no difference, because Windows scans on execute rather than on read; it was removed. The only
+real fix is signing the binary (`03_exe/sign.ps1`).
+
+For reference, once running: Flask and the whole scientific stack import in 4.5 s cold in plain
+Python, and the UI page is served 0.4 s after the process starts in the frozen build.
 
 ## Levels
 Each level contains the one below it. The cache is stored per (file, descriptor), so building a
