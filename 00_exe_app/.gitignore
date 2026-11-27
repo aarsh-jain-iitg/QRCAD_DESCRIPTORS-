@@ -3,6 +3,8 @@ __pycache__/
 03_exe/*.build/
 03_exe/*.dist/
 03_exe/*.zip
+03_exe/*.exe
+03_exe/Output/
 nuitka-crash-report.xml
 nuitka-report.xml
 03_exe/build.log

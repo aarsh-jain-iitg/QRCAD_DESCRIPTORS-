@@ -25,8 +25,20 @@ Build the exe (20-40 min, needs MSVC Build Tools):
 ```
 powershell -ExecutionPolicy Bypass -File 03_exe/build.ps1
 ```
-To ship it, zip `03_exe/QRCAD/` and send the zip. The recipient runs `QRCAD.exe` from it.
-Caches, history and logs are stored in `%LOCALAPPDATA%\QRCAD\`.
+That also builds the installer. **Send `03_exe/QRCAD_Setup_1.0.0.exe` (72 MB).** The recipient
+runs it, picks "just me" (no admin) or "all users", and gets QRCAD in the Start menu with an
+uninstaller. To rebuild only the installer after a UI change, run `03_exe/make_installer.ps1`
+(about 2 min, no recompile). Zipping `03_exe/QRCAD/` and sending that still works if someone
+would rather not install anything.
+
+Caches, history and logs are stored in `%LOCALAPPDATA%\QRCAD\` and are **kept on uninstall**;
+only the program folder is removed.
+
+The app installs as **QRCAD Parikalp** into `Parikalp\QRCAD`, with its own Start-menu folder and
+desktop shortcut. That is deliberate: the older Electron "QRCAD 3D Retrieval System" 2.0.0 owns
+`%LOCALAPPDATA%\Programs\QRCAD` and the desktop shortcut `QRCAD.lnk`, so a plain "QRCAD" install
+would land inside that app's folder and replace its shortcut. Both can be installed at once. If
+you remove the old one, the names here can be shortened to plain "QRCAD" in `03_exe/installer.iss`.
 
 ## Shipping to other PCs
 
@@ -87,7 +99,9 @@ where it left off.
 | `02_ui/server.py` | Flask API: databases, builds, search, batch, history, tour state |
 | `02_ui/static/` | UI (index.html, app.js), logo, photo, vendored three.js |
 | `02_ui/static/parts/` | The 30 part renders on the guide page, from the Descriptor_Alignment deck |
-| `03_exe/build.ps1` | Nuitka build script |
+| `03_exe/build.ps1` | Nuitka build script; ends by building the installer |
+| `03_exe/installer.iss` | Inno Setup script: Start menu, shortcuts, uninstaller |
+| `03_exe/make_installer.ps1` | Builds the installer on its own, without recompiling |
 | `03_exe/sign.ps1` | Optional code signing (self-signed, OV or EV certificate) |
 
 ## Physics / Domain Assumptions
@@ -101,6 +115,7 @@ where it left off.
 ## Changelog
 | Date | Change |
 |---|---|
+| 2026-11-27 | Inno Setup installer: Start menu, desktop shortcut, uninstaller, per-user or all-users |
 | 2026-11-27 | Orthographic 3D views; "What the descriptors mean" card page using the real A/B part pairs from the Descriptor_Alignment deck, linked from results |
 | 2026-11-27 | WebView2 fallback to the default browser, optional code signing |
 | 2026-11-27 | Initial app: 4 levels, cancel and checkpoints, RAM-aware workers, reasons on every hit, Parikalp UI with guide and contact page, Nuitka build |

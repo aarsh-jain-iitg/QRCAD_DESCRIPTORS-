@@ -40,3 +40,6 @@ Rename-Item (Join-Path $here "desktop.dist") "QRCAD"
 & (Join-Path $here "sign.ps1") -Path "$dist\QRCAD.exe"
 
 Write-Host "Built $dist\QRCAD.exe"
+
+# One-file installer (Start menu, uninstaller). Skips with a message if Inno Setup is absent.
+& (Join-Path $here "make_installer.ps1")
