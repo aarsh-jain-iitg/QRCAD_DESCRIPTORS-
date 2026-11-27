@@ -399,13 +399,17 @@ def page_install_b(c: canvas.Canvas) -> None:
 
     c.setFont(BOLD, 11.5)
     c.setFillColor(INK)
-    c.drawString(MARGIN, y, "Step 4   Finish")
+    c.drawString(MARGIN, y, "Step 4   Wait, then finish")
     y -= 6 * MM
-    co = [Callout(1, 0.60, 0.39, "Leave Launch QRCAD ticked and click Finish. QRCAD opens in its own "
-                                 "window.")]
-    bottom = image_box(c, ASSETS / "install_6_finish.png", MARGIN, y, half, co)
-    ly = legend(c, co, MARGIN + half + 8 * MM, y - 2 * MM, half)
-    y = min(bottom, ly) - 8 * MM
+    co = [Callout(1, 0.055, 0.42, "Copying takes about half a minute. Setup then reads the program "
+                                  "through once so Windows checks it now rather than on your first "
+                                  "launch."),
+          Callout(2, 0.055, 0.40, "Leave Launch QRCAD ticked and click Finish.")]
+    b1 = image_box(c, ASSETS / "install_5b_progress.png", MARGIN, y, half, [co[0]])
+    b2 = image_box(c, ASSETS / "install_6_finish.png", MARGIN + half + 8 * MM, y, half, [co[1]])
+    y = min(b1, b2) - 6 * MM
+    y = legend(c, co, MARGIN, y, w)
+    y -= 4 * MM
 
     y = note(c, "Where to find it later",
              "QRCAD is in the Start menu and in Windows search: press the Windows key and type "
