@@ -30,7 +30,9 @@ python -m nuitka `
 if ($LASTEXITCODE -ne 0) { throw "Nuitka failed ($LASTEXITCODE)" }
 
 $dist = Join-Path $here "QRCAD"
-if (Test-Path $dist) { Remove-Item -Recurse -Force $dist }
+# a running copy of the previous build locks its own DLLs
+Get-Process -Name QRCAD -ErrorAction SilentlyContinue | Stop-Process -Force -Confirm:$false
+if (Test-Path $dist) { Start-Sleep 1; Remove-Item -Recurse -Force $dist }
 Rename-Item (Join-Path $here "desktop.dist") "QRCAD"
 
 # Optional code signing: removes "Unknown publisher" and, with an OV/EV certificate,
