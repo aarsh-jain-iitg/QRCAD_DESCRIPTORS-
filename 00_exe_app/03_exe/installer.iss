@@ -8,7 +8,7 @@
 ; give this one distinct names again or the two will collide.
 
 #define AppName       "QRCAD"
-#define AppPublisher  "Parikalp"
+#define AppPublisher  "Parikalp Solutions Pvt Ltd"
 #define AppURL        "https://parikalp.com"
 #define AppExe        "QRCAD.exe"
 #ifndef AppVersion
@@ -69,6 +69,10 @@ Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Run]
+; Read the program through once so the antivirus scans it here, behind the installer's own
+; progress bar, instead of stalling the user's very first launch of a binary Windows has not
+; seen before. Costs a few seconds during install; saves a bad first impression.
+Filename: "{cmd}"; Parameters: "/c type ""{app}\{#AppExe}"" > nul";   StatusMsg: "Preparing {#AppName} for first launch..."; Flags: runhidden
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#StringChange(AppName, '&', '&&')}}"; \
   Flags: nowait postinstall skipifsilent
 

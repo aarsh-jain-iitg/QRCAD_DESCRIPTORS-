@@ -17,12 +17,12 @@ python -m nuitka `
   --include-package=scipy.sparse.csgraph --include-package=scipy.sparse.linalg `
   --include-package=scipy.spatial --include-package=scipy.special `
   --report=nuitka-report.xml `
-  --nofollow-import-to=torch,matplotlib,tkinter,pytest,IPython,pandas,sklearn `
+  --nofollow-import-to=torch,matplotlib,tkinter,pytest,IPython,pandas,sklearn,PIL,lxml `
   --include-data-dir="$app\02_ui\static=static" `
   --include-data-files="$app\01_code\src\config.toml=src\config.toml" `
   --windows-console-mode=disable `
   --windows-icon-from-ico="$app\02_ui\static\icon.ico" `
-  --company-name=Parikalp --product-name=QRCAD --file-version=1.0.0 --product-version=1.0.0 `
+  --company-name="Parikalp Solutions Pvt Ltd" --product-name=QRCAD --file-version=1.0.0 --product-version=1.0.0 `
   --file-description="QRCAD CAD part search" `
   --output-filename=QRCAD.exe `
   --output-dir="$here" `

@@ -31,6 +31,11 @@ uninstaller. To rebuild only the installer after a UI change, run `03_exe/make_i
 (about 2 min, no recompile). Zipping `03_exe/QRCAD/` and sending that still works if someone
 would rather not install anything.
 
+Send `03_exe/QRCAD_Install_Guide.pdf` with it: a 10-page branded guide that walks a new user from
+the setup file to their first search, with annotated screenshots of the real installer and app.
+Rebuild it with `python 03_exe/make_guide.py` after a UI change, re-shooting the screenshots in
+`03_exe/guide_assets/` first if a screen moved.
+
 Caches, history and logs are stored in `%LOCALAPPDATA%\QRCAD\` and are **kept on uninstall**;
 only the program folder is removed.
 
@@ -76,6 +81,8 @@ where it left off.
 | `03_exe/build.ps1` | Nuitka build script; ends by building the installer |
 | `03_exe/installer.iss` | Inno Setup script: Start menu, shortcuts, uninstaller |
 | `03_exe/make_installer.ps1` | Builds the installer on its own, without recompiling |
+| `03_exe/make_guide.py` | Builds the install guide PDF from `guide_assets/` |
+| `03_exe/guide_assets/` | Screenshots and logos the guide is made from |
 | `03_exe/sign.ps1` | Optional code signing (self-signed, OV or EV certificate) |
 
 ## Physics / Domain Assumptions
@@ -89,6 +96,7 @@ where it left off.
 ## Changelog
 | Date | Change |
 |---|---|
+| 2026-11-27 | Install guide PDF; app icon is the full logo; publisher is Parikalp Solutions Pvt Ltd; PIL and lxml dropped from the build |
 | 2026-11-27 | Inno Setup installer: Start menu, desktop shortcut, uninstaller, per-user or all-users. Installs as plain "QRCAD" (the old 2.0.0 was uninstalled to free the name) |
 | 2026-11-27 | Orthographic 3D views; "What the descriptors mean" card page using the real A/B part pairs from the Descriptor_Alignment deck, linked from results |
 | 2026-11-27 | WebView2 fallback to the default browser, optional code signing |
