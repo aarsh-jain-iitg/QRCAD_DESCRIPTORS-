@@ -63,6 +63,10 @@ WEBSITE = "parikalp.com"
 BODY = "Helvetica"
 BOLD = "Helvetica-Bold"
 
+RULE_GAP = 5.0 * MM        # [pt] logo bottom to the header rule
+HEAD_GAP = 11.0 * MM       # [pt] rule to the page heading's baseline
+AFTER_HEAD = 11.0 * MM     # [pt] heading baseline to the first line of body text
+
 
 @dataclass
 class Callout:
@@ -155,35 +159,36 @@ def chrome(c: canvas.Canvas, page: int, heading: str = "") -> float:
     lw, lh = logo.getSize()
     h = 13 * MM
     w = h * lw / lh
-    c.drawImage(logo, MARGIN, top - h + 1 * MM, w, h, mask="auto")
+    c.drawImage(logo, MARGIN, top - h, w, h, mask="auto")
 
+    # the two text lines sit centred against the logo rather than hugging the page top
+    mid = top - h / 2
     c.setFillColor(INK)
     c.setFont(BOLD, 13)
-    c.drawString(MARGIN + w + 3.5 * MM, top - 4.4 * MM, TITLE)
+    c.drawString(MARGIN + w + 4 * MM, mid + 1.0 * MM, TITLE)
     c.setFont(BODY, 8.5)
     c.setFillColor(SOFT)
-    c.drawString(MARGIN + w + 3.5 * MM, top - 8.4 * MM, COMPANY)
+    c.drawString(MARGIN + w + 4 * MM, mid - 3.4 * MM, COMPANY)
 
     c.setFont(BODY, 8.5)
-    c.drawRightString(PAGE_W - MARGIN, top - 4.4 * MM, SUBTITLE)
-    c.setFont(BODY, 8.5)
-    c.drawRightString(PAGE_W - MARGIN, top - 8.4 * MM, VERSION)
+    c.drawRightString(PAGE_W - MARGIN, mid + 1.0 * MM, SUBTITLE)
+    c.drawRightString(PAGE_W - MARGIN, mid - 3.4 * MM, VERSION)
 
     c.setStrokeColor(LINE)
     c.setLineWidth(0.8)
-    c.line(MARGIN, top - h - 1.5 * MM, PAGE_W - MARGIN, top - h - 1.5 * MM)
+    c.line(MARGIN, top - h - RULE_GAP, PAGE_W - MARGIN, top - h - RULE_GAP)
 
     c.setFont(BODY, 8)
     c.setFillColor(SOFT)
     c.drawString(MARGIN, MARGIN - 6 * MM, f"{COMPANY}  ·  {WEBSITE}")
     c.drawRightString(PAGE_W - MARGIN, MARGIN - 6 * MM, str(page))
 
-    y = top - h - 8 * MM
+    y = top - h - RULE_GAP - HEAD_GAP
     if heading:
         c.setFont(BOLD, 17)
         c.setFillColor(INK)
         c.drawString(MARGIN, y, heading)
-        y -= 9 * MM
+        y -= AFTER_HEAD
     return y
 
 
@@ -214,32 +219,33 @@ def note(c: canvas.Canvas, title: str, text: str, x: float, y_top: float, width:
 
 def table(c: canvas.Canvas, rows: list[tuple[str, str, str]], x: float, y_top: float,
           width: float, headers: tuple[str, str, str]) -> float:
-    """Small three-column table."""
+    """Small three-column table. Returns the y of its bottom edge."""
     cols = [width * 0.22, width * 0.26, width * 0.52]
-    rh = 7.2 * MM
-    y = y_top
-    c.setFillColor(INK)
-    c.setFont(BOLD, 9)
+    rh = 7.8 * MM
+
+    c.setFillColor(SOFT)
+    c.setFont(BOLD, 8.5)
     cx = x
     for head, w in zip(headers, cols):
-        c.drawString(cx + 2 * MM, y - 5 * MM, head)
+        c.drawString(cx + 2 * MM, y_top - 4.6 * MM, head)
         cx += w
-    y -= rh
+    rule = y_top - 6.8 * MM
     c.setStrokeColor(LINE)
     c.setLineWidth(0.7)
-    c.line(x, y + 1.5 * MM, x + width, y + 1.5 * MM)
+    c.line(x, rule, x + width, rule)
+
     for i, row in enumerate(rows):
-        if i % 2 == 0:
-            c.setFillColor(HexColor("#FFFFFF"))
-            c.rect(x, y - rh + 5.2 * MM, width, rh, stroke=0, fill=1)
+        row_top = rule - i * rh
+        if i % 2 == 0:                                   # stripe first, text over it
+            c.setFillColor(PANEL)
+            c.rect(x, row_top - rh, width, rh, stroke=0, fill=1)
         cx = x
         for j, (cell, w) in enumerate(zip(row, cols)):
             c.setFillColor(INK if j == 0 else SOFT)
             c.setFont(BOLD if j == 0 else BODY, 9)
-            c.drawString(cx + 2 * MM, y, cell)
+            c.drawString(cx + 2 * MM, row_top - rh + 2.7 * MM, cell)
             cx += w
-        y -= rh
-    return y
+    return rule - len(rows) * rh
 
 
 # ── CORE CLASSES / MAIN FUNCTIONS ─────────────────────────────────────────────
@@ -349,9 +355,9 @@ def page_install_a(c: canvas.Canvas) -> None:
     c.setFillColor(INK)
     c.drawString(MARGIN, y, "Step 1   Choose who it is for")
     y -= 6 * MM
-    co1 = [Callout(1, 0.93, 0.55, "Install for me only: no administrator password needed. Choose this "
+    co1 = [Callout(1, 0.045, 0.55, "Install for me only: no administrator password needed. Choose this "
                                   "unless several people share this computer."),
-           Callout(2, 0.93, 0.73, "Install for all users: puts QRCAD in Program Files and needs an "
+           Callout(2, 0.045, 0.73, "Install for all users: puts QRCAD in Program Files and needs an "
                                   "administrator password.")]
     bottom = image_box(c, ASSETS / "install_1_mode.png", MARGIN, y, half, co1)
     ly = legend(c, co1, MARGIN + half + 8 * MM, y - 2 * MM, half)
@@ -451,6 +457,16 @@ def page_levels(c: canvas.Canvas) -> None:
     y = table(c, rows, MARGIN, y, w, ("Level", "Measures", "When to use it"))
     y -= 8 * MM
 
+    y -= 7 * MM
+    co = [Callout(1, 0.225, 0.80, "The four levels. The one in use is highlighted; a tick marks the "
+                                  "ones already built."),
+          Callout(2, 0.125, 0.90, "Build cache starts the work. A Stop button appears while it runs."),
+          Callout(3, 0.315, 0.90, "Recompute everything only if you suspect a cache has gone wrong; "
+                                 "it measures every part again from scratch.")]
+    bottom = image_box(c, ASSETS / "app_levels.png", MARGIN, y, w, co)
+    y = legend(c, co, MARGIN, bottom - 6.5 * MM, w)
+    y -= 3 * MM
+
     y = note(c, "Higher levels reuse the work already done",
              "Each level contains the one below it, so moving from Fast to Maximum only measures the "
              "properties that are new. Nothing is thrown away if you go back down. As a guide, a "
@@ -458,9 +474,6 @@ def page_levels(c: canvas.Canvas) -> None:
              MARGIN, y, w, color=GOOD)
     y -= 8 * MM
 
-    y = para(c, "The first time you open QRCAD it offers a short guided tour of these steps. You can "
-                "skip it, and replay it any time from Take the tour at the bottom left.",
-             MARGIN, y, w, size=10.5)
     c.showPage()
 
 
@@ -575,13 +588,15 @@ def page_support(c: canvas.Canvas) -> None:
     c.setLineWidth(0.9)
     c.roundRect(MARGIN, y - card_h, w, card_h, 3 * MM, stroke=1, fill=1)
 
-    logo = ImageReader(str(ASSETS / "logo.png"))
-    lw, lh = logo.getSize()
-    h = 40 * MM
-    lwid = h * lw / lh
-    c.drawImage(logo, MARGIN + 9 * MM, y - card_h + (card_h - h) / 2, lwid, h, mask="auto")
+    photo = ImageReader(str(ASSETS / "aarsh.png"))
+    h = 38 * MM
+    px = MARGIN + 11 * MM
+    py = y - card_h + (card_h - h) / 2
+    c.setFillColor(SURFACE)
+    c.circle(px + h / 2, py + h / 2, h / 2 + 1.2 * MM, stroke=0, fill=1)
+    c.drawImage(photo, px, py, h, h, mask="auto")
 
-    tx = MARGIN + 9 * MM + lwid + 10 * MM
+    tx = px + h + 12 * MM
     ty = y - 14 * MM
     c.setFillColor(INK)
     c.setFont(BOLD, 17)
@@ -617,7 +632,7 @@ def page_support(c: canvas.Canvas) -> None:
 
 def build(path: Path = OUT_PDF) -> Path:
     """Write the whole guide."""
-    missing = [n for n in ("logo.png", "install_1_mode.png", "app_search.png")
+    missing = [n for n in ("logo.png", "logo_light.png", "aarsh.png", "install_1_mode.png", "app_search.png")
                if not (ASSETS / n).is_file()]
     if missing:
         raise FileNotFoundError(f"guide_assets is missing {missing}")
