@@ -7,3 +7,4 @@ __pycache__/
 # local hand-off package, not part of the repo
 SENDING/
 SENDING.zip
+dataset/small_set/

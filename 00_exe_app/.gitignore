@@ -1,0 +1,8 @@
+__pycache__/
+03_exe/QRCAD/
+03_exe/*.build/
+03_exe/*.dist/
+03_exe/*.zip
+nuitka-crash-report.xml
+nuitka-report.xml
+03_exe/build.log

@@ -1,0 +1,9 @@
+# Binary assets: never translate line endings (it corrupts them)
+*.pdf   binary
+*.pptx  binary
+*.png   binary
+*.jpg   binary
+*.ico   binary
+*.stl   binary
+*.npz   binary
+*.bin   binary

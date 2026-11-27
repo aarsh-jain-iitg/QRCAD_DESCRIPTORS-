@@ -1,0 +1,40 @@
+# Build QRCAD.exe with Nuitka (Python compiled to C: the shipped folder holds no .py source).
+# Run from anywhere:  powershell -ExecutionPolicy Bypass -File 00_exe_app\03_exe\build.ps1
+# Output: 00_exe_app\03_exe\desktop.dist\  ->  renamed to QRCAD\ (zip it and send it).
+# Needs: pip install nuitka pywebview, plus MSVC Build Tools (or Nuitka offers MinGW).
+
+$ErrorActionPreference = "Stop"
+$here = Split-Path -Parent $MyInvocation.MyCommand.Path
+$app  = Split-Path -Parent $here
+$env:PYTHONPATH = "$app\01_code;$app\02_ui"
+
+python -m nuitka `
+  --mode=standalone --msvc=latest --assume-yes-for-downloads `
+  --include-package=src `
+  --include-package=trimesh --include-package-data=trimesh `
+  --include-package=gudhi --include-package=robust_laplacian `
+  --include-package=faiss --include-package=embreex `
+  --include-package=scipy.sparse.csgraph --include-package=scipy.sparse.linalg `
+  --include-package=scipy.spatial --include-package=scipy.special `
+  --report=nuitka-report.xml `
+  --nofollow-import-to=torch,matplotlib,tkinter,pytest,IPython,pandas,sklearn `
+  --include-data-dir="$app\02_ui\static=static" `
+  --include-data-files="$app\01_code\src\config.toml=src\config.toml" `
+  --windows-console-mode=disable `
+  --windows-icon-from-ico="$app\02_ui\static\icon.ico" `
+  --company-name=Parikalp --product-name=QRCAD --file-version=1.0.0 --product-version=1.0.0 `
+  --file-description="QRCAD CAD part search" `
+  --output-filename=QRCAD.exe `
+  --output-dir="$here" `
+  "$app\02_ui\desktop.py"
+if ($LASTEXITCODE -ne 0) { throw "Nuitka failed ($LASTEXITCODE)" }
+
+$dist = Join-Path $here "QRCAD"
+if (Test-Path $dist) { Remove-Item -Recurse -Force $dist }
+Rename-Item (Join-Path $here "desktop.dist") "QRCAD"
+
+# Optional code signing: removes "Unknown publisher" and, with an OV/EV certificate,
+# the SmartScreen warning. Set QRCAD_SIGN_PFX (+ QRCAD_SIGN_PASS) or QRCAD_SIGN_THUMBPRINT.
+& (Join-Path $here "sign.ps1") -Path "$dist\QRCAD.exe"
+
+Write-Host "Built $dist\QRCAD.exe"

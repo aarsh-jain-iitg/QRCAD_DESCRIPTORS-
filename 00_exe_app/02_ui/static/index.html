@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>QRCAD</title>
+<link rel="icon" href="icon.ico">
+<script type="importmap">{"imports": {"three": "./vendor/three.module.js"}}</script>
+<style>
+:root {
+  --bg: #F6F4EF;        /* warm paper, not glaring white */
+  --panel: #FCFBF8;
+  --sunk: #EFECE5;
+  --line: #E3DED3;
+  --line-strong: #CDC6B8;
+  --ink: #1F2E4D;       /* logo navy, softened */
+  --ink-soft: #586280;
+  --navy: #22385C;      /* primary buttons */
+  --on-navy: #F7F3EA;   /* logo ivory */
+  --seed: #D9692A;      /* the logo's orange seed: decoration only */
+  --good: #2C6649;  --good-bg: #E5EEE8;
+  --bad: #9E412C;   --bad-bg: #F6E8E3;
+  --neutral: #9AA2B4;
+  --focus: #3D6FB6;
+  --radius: 10px;
+  --ease: cubic-bezier(.2, .8, .2, 1);   /* one curve for all motion: quick start, soft landing */
+  --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
+h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.01em; }
+h2 { font-size: 16px; font-weight: 600; margin: 0 0 12px; }
+h3 { font-size: 13px; font-weight: 600; margin: 0 0 8px; color: var(--ink-soft); }
+p { margin: 0 0 8px; }
+.soft { color: var(--ink-soft); }
+.small { font-size: 12.5px; }
+.mono { font-variant-numeric: tabular-nums; }
+
+/* shell */
+.app { display: grid; grid-template-columns: 232px 1fr; height: 100%; }
+nav.side { background: var(--sunk); border-right: 1px solid var(--line); display: flex; flex-direction: column; padding: 18px 12px; gap: 2px; }
+.brand { padding: 0 4px 18px; text-align: center; }
+.brand img { display: block; width: 132px; height: auto; margin: 0 auto; border-radius: 12px; }
+.brand b { display: block; font-size: 22px; letter-spacing: 0.1em; margin: 12px 0 0; }
+.brand span { display: block; font-size: 14px; color: var(--ink-soft); }
+nav.side a { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-radius: 8px; color: var(--ink); text-decoration: none; }
+nav.side a { transition: background .2s var(--ease), box-shadow .25s var(--ease), padding .2s var(--ease); }
+nav.side a:hover { background: #E6E2D9; padding-left: 15px; }
+nav.side a[aria-current="page"] { background: var(--panel); box-shadow: inset 3px 0 0 var(--seed); font-weight: 600; }
+.side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 2px; }
+.side-db { margin-top: 10px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; font-size: 12px; color: var(--ink-soft); }
+.side-db .name { display: flex; align-items: center; gap: 8px; margin: 2px 0 8px; color: var(--ink); font-size: 14px; font-weight: 600; }
+.side-db .name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.side-db .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--neutral); }
+.side-db .dot.ready { background: var(--good); }
+.side-db .pills { display: flex; flex-wrap: wrap; gap: 4px; }
+main { overflow: auto; padding: 28px 32px 48px; }
+section[data-page] { display: none; max-width: 1320px; }
+section[data-page].on { display: block; animation: page-in .32s var(--ease) both; }
+@keyframes page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.head { margin-bottom: 20px; }
+
+/* blocks */
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; margin-bottom: 16px; }
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.grow { flex: 1; min-width: 0; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+input[type=text], input[type=number], select { transition: border-color .18s var(--ease), box-shadow .18s var(--ease); }
+input[type=text]:focus, input[type=number]:focus, select:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(61, 111, 182, .15); outline: none; }
+input[type=text], input[type=number], select { height: 40px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: #FFFEFB; }
+input[type=number] { width: 80px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; height: 40px; min-width: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--panel); color: var(--ink); text-decoration: none; cursor: pointer; }
+.btn { transition: background .18s var(--ease), border-color .18s var(--ease), transform .12s var(--ease), box-shadow .2s var(--ease); }
+.btn:hover { background: #F2EFE8; }
+.btn:active:not(:disabled) { transform: scale(.97); }
+.btn.primary { background: var(--navy); border-color: var(--navy); color: var(--on-navy); font-weight: 600; }
+.btn.primary:hover { background: #2C4570; box-shadow: 0 4px 12px rgba(34, 56, 92, .22); transform: translateY(-1px); }
+.btn.quiet { border-color: transparent; background: transparent; color: var(--ink-soft); }
+.btn.quiet:hover { background: var(--sunk); color: var(--ink); }
+.btn:disabled { opacity: .5; cursor: default; }
+.tag { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 12px; background: var(--sunk); color: var(--ink-soft); }
+.tag.good { background: var(--good-bg); color: var(--good); }
+.tag.bad { background: var(--bad-bg); color: var(--bad); }
+.empty { padding: 28px; text-align: center; color: var(--ink-soft); }
+
+/* steps on home: a real sequence */
+.steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+.step { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 18px 20px; display: flex; flex-direction: column; align-items: flex-start; }
+.step p { flex: 1; margin-bottom: 14px; }
+.step i { font-style: normal; display: inline-grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--sunk); font-weight: 600; margin-bottom: 8px; }
+.step.done i { background: var(--good-bg); color: var(--good); }
+
+/* database list */
+.dbs { display: flex; flex-direction: column; }
+.db { display: grid; grid-template-columns: 40px 1fr auto; gap: 14px; align-items: center; padding: 12px 4px; border-top: 1px solid var(--line); }
+.db:first-child { border-top: 0; }
+.db .ico { width: 40px; height: 40px; border-radius: 10px; background: var(--sunk); color: var(--navy); display: grid; place-items: center; font-weight: 600; font-size: 16px; }
+.db.active .ico { background: var(--navy); color: var(--on-navy); }
+.db .name { font-size: 14.5px; font-weight: 600; display: flex; align-items: center; gap: 8px; min-width: 0; }
+.db .name span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.db .path { font-size: 12.5px; color: var(--ink-soft); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.db .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 4px; font-size: 12px; color: var(--ink-soft); }
+
+/* level picker */
+.levels { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line-strong); border-radius: var(--radius); overflow: hidden; margin: 8px 0 14px; }
+.levels label { transition: background .22s var(--ease), box-shadow .25s var(--ease); }
+.levels label:hover { background: #F5F2EC; }
+.levels label { position: relative; padding: 12px 14px; cursor: pointer; border-left: 1px solid var(--line); background: #FFFEFB; }
+.levels label:first-child { border-left: 0; }
+.levels input { position: absolute; opacity: 0; }
+.levels label:has(input:checked) { background: #EAF0F7; box-shadow: inset 0 -3px 0 var(--navy); }
+.levels label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
+.levels b { display: block; }
+.levels span { display: block; font-size: 12.5px; color: var(--ink-soft); }
+.levels .built { position: absolute; top: 10px; right: 12px; font-size: 12px; color: var(--good); }
+.progress { height: 8px; background: var(--sunk); border-radius: 99px; overflow: hidden; margin: 10px 0 6px; }
+.progress i { display: block; height: 100%; width: 0; border-radius: 99px; transition: width .6s var(--ease);
+  background: linear-gradient(90deg, var(--navy) 0%, #3E5C8A 50%, var(--navy) 100%) 0 0 / 200% 100%; animation: sheen 1.6s linear infinite; }
+@keyframes sheen { to { background-position: -200% 0; } }
+.msg { min-height: 20px; }
+.msg.error { color: var(--bad); }
+details.fails summary { cursor: pointer; color: var(--ink-soft); }
+details.fails li { font-size: 12.5px; }
+
+/* search */
+.drop { border: 1.5px dashed var(--line-strong); border-radius: var(--radius); padding: 18px; text-align: center; background: #FFFEFB; cursor: pointer; }
+.drop { transition: border-color .2s var(--ease), background .2s var(--ease), transform .2s var(--ease); }
+.drop:hover { border-color: var(--navy); }
+.drop.over { border-color: var(--navy); background: #EEF2F8; transform: scale(1.01); }
+.viewers { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
+.viewer { position: relative; height: 340px; background: linear-gradient(#FBFAF7, #EFECE5); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.viewer canvas { display: block; }
+.viewer .cap { position: absolute; left: 12px; top: 10px; font-size: 12.5px; color: var(--ink-soft); pointer-events: none; max-width: 80%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.viewer .tools { position: absolute; right: 8px; top: 6px; display: flex; gap: 4px; }
+.viewer .tools .btn { height: 32px; min-width: 32px; padding: 0 10px; font-size: 12.5px; background: rgba(252,251,248,.85); }
+.results { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 16px; align-items: start; }
+.hits { list-style: none; margin: 0; padding: 0; }
+.hits li button { width: 100%; display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; min-height: 52px; padding: 8px 10px; text-align: left; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
+.hits li button { transition: background .18s var(--ease), transform .18s var(--ease); }
+.hits li button:hover { background: var(--sunk); transform: translateX(2px); }
+.hits li button[aria-selected="true"] { background: #EAF0F7; }
+.hits .rk { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
+.hits .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.hits .sc { font-weight: 600; font-variant-numeric: tabular-nums; }
+.why .score { font-size: 28px; font-weight: 600; letter-spacing: -0.02em; }
+.reasons { list-style: none; padding: 0; margin: 0 0 14px; }
+.reasons li { padding: 8px 12px; margin-bottom: 6px; border-radius: 8px; }
+.reasons.sim li { background: var(--good-bg); border-left: 3px solid var(--good); }
+.reasons.dif li { background: var(--bad-bg); border-left: 3px solid var(--bad); }
+.bars { display: grid; grid-template-columns: 150px 1fr 44px 56px; gap: 6px 10px; align-items: center; font-size: 12.5px; }
+.bars .bar { height: 6px; background: var(--sunk); border-radius: 99px; overflow: hidden; }
+.bars .bar i { display: block; height: 100%; border-radius: 99px; transform-origin: left; animation: grow .6s var(--ease) both; }
+@keyframes grow { from { transform: scaleX(0); } }
+.why.fresh > * { animation: rise .4s var(--ease) both; }
+.why.fresh > *:nth-child(2) { animation-delay: .03s; } .why.fresh > *:nth-child(3) { animation-delay: .06s; } .why.fresh > *:nth-child(n+4) { animation-delay: .09s; }
+.bars .v, .bars .r { font-variant-numeric: tabular-nums; text-align: right; color: var(--ink-soft); }
+.legend { display: flex; gap: 14px; font-size: 12px; color: var(--ink-soft); margin-top: 10px; }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 5px; vertical-align: -1px; }
+
+/* tables */
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: 9px 10px; border-top: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; font-size: 12.5px; color: var(--ink-soft); border-top: 0; }
+tr.click { cursor: pointer; }
+tr.click td { transition: background .15s var(--ease); }
+tr.click:hover td { background: #F4F1EA; }
+tr.detail td { animation: rise .3s var(--ease) both; }
+tr.detail td { background: #FAF8F4; }
+.status-success { color: var(--good); } .status-failed { color: var(--bad); } .status-pending { color: var(--ink-soft); }
+
+/* descriptor cards */
+.deck { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px; }
+.pc { perspective: 1200px; height: 340px; background: none; border: 0; padding: 0; text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.pc .inner { position: relative; width: 100%; height: 100%; transition: transform .5s var(--ease); transform-style: preserve-3d; }
+.pc[aria-pressed="true"] .inner { transform: rotateY(180deg); }
+.pc .face { position: absolute; inset: 0; backface-visibility: hidden; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: flex; flex-direction: column; }
+.pc .back { transform: rotateY(180deg); }
+.pc:hover .face { border-color: var(--line-strong); box-shadow: 0 6px 18px rgba(31, 46, 77, .08); }
+.pc:focus-visible .inner { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 12px; }
+.pc h3 { color: var(--ink); font-size: 15px; margin: 0; }
+.pc .sub { font-size: 12px; color: var(--ink-soft); margin-bottom: 10px; }
+.pc .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 2px 0 10px; }
+.pc .pair figure { margin: 0; text-align: center; }
+.pc .pair img { display: block; width: 100%; height: 88px; object-fit: contain; background: var(--sunk); border-radius: 8px; }
+.pc .pair figcaption { font-size: 10.5px; color: var(--ink-soft); margin-top: 4px; line-height: 1.25; }
+.pc .meaning { font-size: 13px; flex: 1; }
+.pc .flip { font-size: 11.5px; color: var(--ink-soft); margin-top: auto; }
+.pc dl { margin: 0; font-size: 12.5px; }
+.pc dt { font-weight: 600; font-size: 11px; text-transform: none; margin-top: 8px; }
+.pc dt.s { color: var(--good); } .pc dt.d { color: var(--bad); } .pc dt.b { color: var(--ink-soft); }
+.pc dd { margin: 2px 0 0; }
+.pc .back dl { overflow-y: auto; }
+.pc .lv { display: flex; gap: 4px; margin-top: 10px; }
+.dlink { background: none; border: 0; padding: 0; font: inherit; color: var(--navy); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+
+/* contact */
+.contact { display: grid; grid-template-columns: 180px 1fr; gap: 24px; align-items: start; }
+.contact img { width: 180px; border-radius: 14px; }
+.contact dl { display: grid; grid-template-columns: 90px 1fr; gap: 10px 16px; margin: 16px 0 0; }
+.contact dt { color: var(--ink-soft); }
+.contact dd { margin: 0; }
+.contact a { color: var(--navy); }
+
+/* first-run guide */
+.tour-dim { position: fixed; inset: 0; z-index: 20; }
+.tour-spot { position: fixed; z-index: 21; border-radius: 10px; box-shadow: 0 0 0 9999px rgba(31, 46, 77, .45); outline: 2px solid var(--on-navy); transition: all .25s; pointer-events: none; }
+.tour-card { animation: pop .3s var(--ease) both; transition: left .3s var(--ease), top .3s var(--ease); }
+@keyframes pop { from { opacity: 0; transform: scale(.96); } }
+.tour-spot { transition: all .35s var(--ease); }
+.tour-card { position: fixed; z-index: 22; width: 360px; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; box-shadow: 0 12px 32px rgba(31, 46, 77, .18); }
+.tour-card .count { font-size: 12.5px; color: var(--ink-soft); }
+.tour-card .row { margin-top: 14px; justify-content: flex-end; }
+
+/* toast */
+.toast { position: fixed; bottom: 20px; left: 50%; transform: translate(-50%, 12px); transition: opacity .25s var(--ease), transform .3s var(--ease); background: var(--navy); color: var(--on-navy); padding: 10px 18px; border-radius: 8px; opacity: 0; transition: opacity .2s; pointer-events: none; z-index: 10; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+/* the one orchestrated moment: results arriving */
+@keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.arrive > * { animation: rise .4s var(--ease) both; }
+.arrive > *:nth-child(2) { animation-delay: .04s; } .arrive > *:nth-child(3) { animation-delay: .08s; }
+.arrive > *:nth-child(n+4) { animation-delay: .12s; }
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+@media (max-width: 1100px) { .results, .viewers, .grid2 { grid-template-columns: 1fr; } .levels { grid-template-columns: 1fr 1fr; } }
+@media print { nav.side, .noprint { display: none !important; } .app { display: block; } main { overflow: visible; } }
+</style>
+</head>
+<body>
+<div class="app">
+  <nav class="side" aria-label="Main">
+    <div class="brand" id="brand"><img src="logo.png" alt="Parikalp"><b>QRCAD</b><span>CAD part search</span></div>
+    <a href="#home" data-nav="home">Home</a>
+    <a href="#database" data-nav="database">Databases</a>
+    <a href="#search" data-nav="search">Search</a>
+    <a href="#batch" data-nav="batch">Batch search</a>
+    <a href="#history" data-nav="history">History</a>
+    <div class="side-foot">
+      <a href="#guide" data-nav="guide">What the descriptors mean</a>
+      <a href="#contact" data-nav="contact">Contact &amp; support</a>
+      <a href="#" id="tourAgain">Take the tour</a>
+      <div class="side-db" id="sideDb">No database selected</div>
+    </div>
+  </nav>
+
+  <main>
+    <!-- HOME -->
+    <section data-page="home">
+      <div class="head"><h1>Find parts that look alike</h1>
+        <p class="soft">Point QRCAD at a folder of STL files, build its cache once, then search it with any part.</p></div>
+      <div class="steps" id="steps"></div>
+      <div class="card" style="margin-top:16px"><h2>Recent databases</h2><div id="recent"></div></div>
+    </section>
+
+    <!-- DATABASES -->
+    <section data-page="database">
+      <div class="head"><h1>Databases</h1><p class="soft">A database is a folder of STL files. Its cache stays on this computer; the folder is never changed.</p></div>
+      <div class="card">
+        <h2>Add a folder</h2>
+        <div class="row">
+          <input type="text" id="dbPath" class="grow" placeholder="Folder path, for example D:\Parts\Brackets" aria-label="Folder path">
+          <button class="btn" id="browse">Browse…</button>
+          <input type="text" id="dbName" placeholder="Name (optional)" aria-label="Database name" style="width:200px">
+          <button class="btn primary" id="addDb">Add folder</button>
+        </div>
+      </div>
+      <div class="card" id="buildCard" hidden>
+        <h2 id="buildTitle">Build cache</h2>
+        <p class="soft small">Each level adds descriptors to the one before it. Building a higher level only computes the new ones.</p>
+        <div class="levels" id="levels" role="radiogroup" aria-label="Cache level"></div>
+        <div class="row">
+          <button class="btn primary" id="build">Build cache</button>
+          <button class="btn" id="stop" hidden>Stop</button>
+          <label class="soft small row" style="gap:6px"><input type="checkbox" id="rebuild"> Recompute everything</label>
+        </div>
+        <div class="progress" id="prog" hidden><i></i></div>
+        <div class="msg small" id="buildMsg"></div>
+        <details class="fails" id="fails" hidden><summary></summary><ul></ul></details>
+      </div>
+      <div class="card"><h2>Your databases</h2><div class="dbs" id="dbList"></div></div>
+    </section>
+
+    <!-- SEARCH -->
+    <section data-page="search">
+      <div class="head"><h1>Search</h1><p class="soft" id="searchSub">Drop one STL part to find the closest matches.</p></div>
+      <div class="card noprint">
+        <div class="row">
+          <div class="drop grow" id="qDrop" tabindex="0" role="button" aria-label="Choose an STL file">Drop an STL file here, or click to choose
+            <input type="file" id="qFile" accept=".stl" hidden></div>
+          <label class="soft small">Level <select id="qLevel" aria-label="Search level"></select></label>
+          <label class="soft small">Results <input type="number" id="qK" min="1" max="100" value="10" aria-label="Number of results"></label>
+          <button class="btn primary" id="go" disabled>Search</button>
+        </div>
+        <div class="msg small" id="searchMsg"></div>
+      </div>
+      <div class="viewers">
+        <div class="viewer" id="vq"><span class="cap">Your part</span></div>
+        <div class="viewer" id="vm"><span class="cap">Selected match</span></div>
+      </div>
+      <div class="results" id="results" hidden>
+        <div class="card"><h2>Matches</h2><ul class="hits" id="hits" role="listbox" aria-label="Matches"></ul></div>
+        <div class="card why" id="why"></div>
+      </div>
+    </section>
+
+    <!-- BATCH -->
+    <section data-page="batch">
+      <div class="head"><h1>Batch search</h1><p class="soft">Search many parts at once. Each part gets its own matches and reasons.</p></div>
+      <div class="card noprint">
+        <div class="row">
+          <div class="drop grow" id="bDrop" tabindex="0" role="button" aria-label="Choose STL files">Drop STL files or a folder here, or click to choose
+            <input type="file" id="bFiles" accept=".stl" multiple hidden></div>
+          <label class="soft small">Matches per part <input type="number" id="bK" min="1" max="50" value="5"></label>
+          <button class="btn primary" id="bGo" disabled>Search all</button>
+        </div>
+        <div class="msg small" id="batchMsg"></div>
+        <div class="progress" id="bProg" hidden><i></i></div>
+      </div>
+      <div class="card" id="bOut" hidden>
+        <div class="row" style="margin-bottom:8px"><h2 class="grow" id="bTitle" style="margin:0">Results</h2>
+          <button class="btn noprint" id="bRetry" hidden>Retry failed</button>
+          <button class="btn noprint" id="bCsv">Export CSV</button>
+          <button class="btn noprint" id="bPrint">Print or save PDF</button></div>
+        <table><thead><tr><th>Part</th><th>Status</th><th>Best match</th><th>Similarity</th><th>Why</th></tr></thead><tbody id="bRows"></tbody></table>
+      </div>
+    </section>
+
+    <!-- HISTORY -->
+    <section data-page="history">
+      <div class="head row"><div class="grow"><h1>History</h1><p class="soft">Your last 50 searches. Open one to see it again in full.</p></div>
+        <button class="btn quiet" id="hClear">Clear history</button></div>
+      <div class="card"><table><thead><tr><th>Part</th><th>Database</th><th>Level</th><th>Best match</th><th>Similarity</th><th>When</th><th></th></tr></thead><tbody id="hRows"></tbody></table></div>
+    </section>
+    <!-- DESCRIPTOR GUIDE -->
+    <section data-page="guide">
+      <div class="head"><h1>What the descriptors mean</h1>
+        <p class="soft">QRCAD measures 15 separate things about a part's shape. Each card shows what one of
+          them looks at, and what it cannot see. Click a card to turn it over.</p></div>
+      <div class="deck" id="deck"></div>
+    </section>
+
+    <!-- CONTACT -->
+    <section data-page="contact">
+      <div class="head"><h1>Contact &amp; support</h1><p class="soft">Questions, a part QRCAD gets wrong, or a feature you need: get in touch.</p></div>
+      <div class="card contact">
+        <img src="aarsh.jpg" alt="Aarsh Jain">
+        <div>
+          <h2 style="font-size:20px;margin:0">Aarsh Jain</h2>
+          <p class="soft">Founder and CEO, Parikalp</p>
+          <dl>
+            <dt>Phone</dt><dd><a href="tel:+919909201117">+91 99092 01117</a></dd>
+            <dt>Email</dt><dd><a href="mailto:aarshjain17@gmail.com">aarshjain17@gmail.com</a><br>
+              <a href="mailto:parikalp.me@gmail.com">parikalp.me@gmail.com</a><br>
+              <a href="mailto:aarsh.jain@iitg.ac.in">aarsh.jain@iitg.ac.in</a></dd>
+            <dt>Website</dt><dd><a href="https://parikalp.com" target="_blank" rel="noopener">parikalp.com</a></dd>
+          </dl>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

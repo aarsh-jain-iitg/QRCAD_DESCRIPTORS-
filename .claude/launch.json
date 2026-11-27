@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "qrcad-app",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["app.py", "--no-browser"],
+      "port": 5000
+    },
+    {
+      "name": "qrcad-exe-ui",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["00_exe_app/02_ui/server.py", "5055"],
+      "port": 5055
+    }
+  ]
+}
