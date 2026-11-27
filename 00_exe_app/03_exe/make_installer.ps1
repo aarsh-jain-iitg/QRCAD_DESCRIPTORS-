@@ -23,9 +23,14 @@ if (-not $iscc) {
   return
 }
 
+$setup = Join-Path $here "QRCAD_Setup_$AppVersion.exe"
+# a setup exe that was just run can still be locked, and ISCC then fails with a bare exit code 2
+if (Test-Path $setup) {
+  try { Remove-Item $setup -Force -ErrorAction Stop }
+  catch { throw "$setup is in use (a running installer?): close it and try again" }
+}
+
 & $iscc "/DAppVersion=$AppVersion" (Join-Path $here "installer.iss")
 if ($LASTEXITCODE -ne 0) { throw "Inno Setup failed ($LASTEXITCODE)" }
-
-$setup = Join-Path $here "QRCAD_Setup_$AppVersion.exe"
 & (Join-Path $here "sign.ps1") -Path $setup      # unsigned installers are what SmartScreen flags first
 Write-Host "Installer: $setup  ($([int]((Get-Item $setup).Length/1MB)) MB)"

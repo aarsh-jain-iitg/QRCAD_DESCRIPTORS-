@@ -1,12 +1,13 @@
 ; QRCAD installer (Inno Setup 6). Build with 03_exe\make_installer.ps1, which runs:
 ;   ISCC.exe /DAppVersion=1.0.0 installer.iss
 ;
-; Names are deliberately distinct from the older Electron "QRCAD 3D Retrieval System" 2.0.0
-; (by Venkata Gowtham Royal K), which is installed per-user and owns %LOCALAPPDATA%\Programs\QRCAD
-; and the desktop shortcut QRCAD.lnk. Installing as plain "QRCAD" would land inside that app's
-; folder and replace its shortcut, so this one lives under Parikalp\ and carries its own name.
+; The older Electron "QRCAD 3D Retrieval System" 2.0.0 (by Venkata Gowtham Royal K) used to own
+; %LOCALAPPDATA%\Programs\QRCAD and the desktop shortcut QRCAD.lnk; it was uninstalled on
+; 2026-11-27, so the plain names are free. Its own installer is still at
+; qrcad_other\CADIM\test databse\QRCAD_Setup_v2.0.0.exe if it ever has to come back - if it does,
+; give this one distinct names again or the two will collide.
 
-#define AppName       "QRCAD Parikalp"
+#define AppName       "QRCAD"
 #define AppPublisher  "Parikalp"
 #define AppURL        "https://parikalp.com"
 #define AppExe        "QRCAD.exe"
@@ -28,9 +29,8 @@ VersionInfoDescription=QRCAD CAD part search
 VersionInfoVersion={#AppVersion}
 
 ; {autopf} = %LOCALAPPDATA%\Programs for a per-user install, C:\Program Files for all users.
-; The Parikalp\ level is what keeps this out of the old app's folder.
-DefaultDirName={autopf}\Parikalp\QRCAD
-DefaultGroupName={#AppPublisher}
+DefaultDirName={autopf}\QRCAD
+DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 AllowNoIcons=yes
 UninstallDisplayName={#AppName}
@@ -65,8 +65,7 @@ Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{
 Source: "QRCAD\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
-Name: "{group}\{#AppName}"; Filename: "{app}\{#AppExe}"
-Name: "{group}\Uninstall {#AppName}"; Filename: "{uninstallexe}"
+Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
 Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopicon
 
 [Run]
