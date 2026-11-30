@@ -1,0 +1,320 @@
+"""
+================================================================================
+FILE: fetch_abc.py
+================================================================================
+PURPOSE:
+    Build a QRCAD database out of the ABC CAD dataset (1M Onshape models,
+    deep-geometry.github.io/abc-dataset). Downloads one chunk, extracts only as
+    many models as asked for, splits each merged model back into its separate
+    solid bodies, and writes them as one flat folder of STL files.
+
+    Why the splitting: ABC publishes per-part STLs only as individual per-model
+    downloads with no index. The only bulk format is "stl2", where the parts of
+    a model are merged into one mesh. QRCAD makes one descriptor vector per
+    file, and a merged assembly would be indexed as a single shape: T1 would
+    count its bodies instead of describing a part, MTS would measure the gaps
+    between parts as walls, and each part's proportions would be lost to the
+    whole-model normalisation. Splitting by connected component undoes that.
+
+INPUTS:
+    - CLI: --chunk, --max-parts, --out, --keep-archive, --no-split, --register
+    - Network: deep-geometry.github.io (chunk list, md5) and archive.nyu.edu.
+    - 7-Zip (7z.exe) on PATH or in Program Files.
+
+OUTPUTS:
+    - <out>/<abc-id>_<n>.stl, one solid body per file.
+    - The downloaded .7z under <out>/../_abc_cache/ unless --keep-archive=no.
+
+DEPENDENCIES:
+    stdlib      : argparse, hashlib, logging, pathlib, re, shutil, subprocess,
+                  sys, tempfile, urllib
+    third-party : trimesh (splitting and re-export)
+    internal    : (none; the app is reached over its own HTTP API)
+
+AUTHOR: Aarsh Jain
+LAST MODIFIED: 2026-11-30
+================================================================================
+"""
+
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import logging
+import re
+import shutil
+import subprocess
+import sys
+import tempfile
+import urllib.request
+from pathlib import Path
+
+# ── PATH VARIABLES ────────────────────────────────────────────────────────────
+ROOT_DIR = Path(__file__).resolve().parent.parent
+DATASET_DIR = ROOT_DIR / "dataset"
+CACHE_DIR = DATASET_DIR / "_abc_cache"
+
+# ── CONSTANTS ─────────────────────────────────────────────────────────────────
+BASE_URL = "https://deep-geometry.github.io/abc-dataset/data/"
+CHUNK_LIST = "stl2_v00.txt"        # the only STL format published as bulk chunks
+MD5_LIST = "md5.yml"
+MIN_FACES = 12                     # [-] below this a "body" is debris, not a part
+BLOCK = 1 << 20                    # [bytes] download block
+SEVENZIP = ("7z", r"C:\Program Files\7-Zip\7z.exe", r"C:\Program Files (x86)\7-Zip\7z.exe")
+
+logger = logging.getLogger("fetch_abc")
+
+
+# ── HELPER / UTILITY FUNCTIONS ────────────────────────────────────────────────
+def find_7z() -> str:
+    """Path to a usable 7z executable."""
+    for cand in SEVENZIP:
+        found = shutil.which(cand) if "\\" not in cand else (cand if Path(cand).is_file() else None)
+        if found:
+            return found
+    raise FileNotFoundError("7-Zip not found: install it (winget install 7zip.7zip) or add 7z to PATH")
+
+
+def fetch_text(name: str) -> str:
+    with urllib.request.urlopen(BASE_URL + name, timeout=120) as r:
+        return r.read().decode(errors="replace")
+
+
+def chunk_url(chunk: int) -> tuple[str, str]:
+    """(url, filename) of one stl2 chunk."""
+    lines = [l.split() for l in fetch_text(CHUNK_LIST).splitlines() if l.strip()]
+    if not 0 <= chunk < len(lines):
+        raise ValueError(f"--chunk must be 0..{len(lines) - 1}")
+    url, name = lines[chunk][0], lines[chunk][1]
+    return url, name
+
+
+def expected_md5(name: str) -> str | None:
+    m = re.search(rf"^{re.escape(name)}:\s*([0-9a-f]{{32}})", fetch_text(MD5_LIST), re.M)
+    return m.group(1) if m else None
+
+
+def download(url: str, dest: Path, want_md5: str | None) -> Path:
+    """Download with resume; returns dest. Verifies md5 when the dataset lists one."""
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    have = dest.stat().st_size if dest.exists() else 0
+    req = urllib.request.Request(url)
+    if have:
+        req.add_header("Range", f"bytes={have}-")
+    with urllib.request.urlopen(req, timeout=120) as r:
+        total = int(r.headers.get("Content-Length", 0)) + have
+        if have and r.status != 206:          # server ignored the range: start over
+            have, total = 0, int(r.headers.get("Content-Length", 0))
+            dest.unlink(missing_ok=True)
+        if have and have >= total > 0:
+            logger.info("archive already complete (%.2f GB)", have / 2**30)
+        else:
+            logger.info("downloading %.2f GB%s", (total - have) / 2**30, " (resuming)" if have else "")
+            with dest.open("ab" if have else "wb") as fh:
+                done = have
+                while chunk := r.read(BLOCK):
+                    fh.write(chunk)
+                    done += len(chunk)
+                    if total:
+                        print(f"\r  {done / 2**30:6.2f} / {total / 2**30:.2f} GB"
+                              f"  {100 * done / total:5.1f}%", end="", flush=True)
+            print()
+    if want_md5:
+        logger.info("verifying checksum")
+        h = hashlib.md5()
+        with dest.open("rb") as fh:
+            while block := fh.read(BLOCK):
+                h.update(block)
+        if h.hexdigest() != want_md5:
+            raise RuntimeError(f"md5 mismatch for {dest.name}: delete it and retry")
+        logger.info("checksum ok")
+    return dest
+
+
+def list_members(sevenzip: str, archive: Path) -> list[str]:
+    """Paths of the .stl files inside the archive, without extracting it."""
+    out = subprocess.run([sevenzip, "l", "-ba", "-slt", str(archive)],
+                         capture_output=True, text=True, check=True).stdout
+    return [m.group(1).strip() for m in re.finditer(r"^Path = (.+\.stl)\s*$", out, re.M | re.I)]
+
+
+def extract(sevenzip: str, archive: Path, members: list[str], into: Path) -> None:
+    """Extract only the named members (7z takes the list from a file, not argv)."""
+    into.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile("w", suffix=".txt", delete=False, encoding="utf-8") as fh:
+        fh.write("\n".join(members))
+        listfile = fh.name
+    try:
+        subprocess.run([sevenzip, "x", str(archive), f"-o{into}", f"-i@{listfile}", "-y", "-bso0", "-bsp0"],
+                       check=True)
+    finally:
+        Path(listfile).unlink(missing_ok=True)
+
+
+def split_to_parts(stl: Path, out_dir: Path, split: bool) -> int:
+    """
+    Write each solid body of one ABC model as its own STL. Returns how many.
+
+    ABC's bulk format merges a model's parts into one mesh, so a model with
+    three bolts arrives as one file; QRCAD wants one file per part.
+    """
+    import trimesh
+    try:
+        # process=True merges the duplicated vertices an STL stores: without it every
+        # triangle is its own connected component and split() returns only debris
+        mesh = trimesh.load(stl, force="mesh", process=True)
+    except Exception as exc:                                  # a broken model is skipped, not fatal
+        logger.debug("unreadable %s: %s", stl.name, exc)
+        return 0
+    if mesh is None or len(getattr(mesh, "faces", ())) < MIN_FACES:
+        return 0
+
+    stem = safe_stem(stl)
+
+    bodies = [mesh]
+    if split:
+        try:
+            parts = mesh.split(only_watertight=False)
+            kept = [p for p in parts if len(p.faces) >= MIN_FACES]
+            if len(kept) > 1:
+                bodies = kept
+        except Exception as exc:
+            logger.debug("split failed for %s: %s", stl.name, exc)
+
+    written = 0
+    for i, body in enumerate(bodies):
+        dest = out_dir / (f"{stem}.stl" if len(bodies) == 1 else f"{stem}_{i:02d}.stl")
+        try:
+            body.export(dest)
+            written += 1
+        except Exception as exc:
+            logger.debug("export failed for %s: %s", dest.name, exc)
+    return written
+
+
+def register(folder: Path) -> bool:
+    """Add the folder to a running QRCAD and select it. False if the app is not up."""
+    try:
+        import psutil
+    except ImportError:
+        return False
+    for proc in psutil.process_iter(["name", "pid"]):
+        if proc.info["name"] != "QRCAD.exe":
+            continue
+        try:
+            ports = {c.laddr.port for c in proc.net_connections(kind="inet") if c.status == "LISTEN"}
+        except Exception:
+            continue
+        for port in ports:
+            try:
+                body = json.dumps({"path": str(folder)}).encode()
+                req = urllib.request.Request(f"http://127.0.0.1:{port}/api/databases", data=body,
+                                             headers={"Content-Type": "application/json"})
+                with urllib.request.urlopen(req, timeout=30) as r:
+                    db = json.load(r)["db"]
+                urllib.request.urlopen(urllib.request.Request(
+                    f"http://127.0.0.1:{port}/api/databases/{db['id']}/select", data=b"{}",
+                    headers={"Content-Type": "application/json"}), timeout=30).read()
+                logger.info("registered with the running app and selected it")
+                return True
+            except Exception:
+                continue
+    return False
+
+
+def safe_stem(stl: Path) -> str:
+    """
+    A filename-safe stem for one ABC model.
+
+    ABC names a model's own STLs things like "Part Studio 1 - Part 2.stl", whose stem
+    ends in a space; Windows will not create such a file. Prefer the numeric ABC id from
+    the file or its folder, and fall back to a scrubbed stem.
+    """
+    for candidate in (stl.name, stl.parent.name):
+        m = re.match(r"(\d{4,})", candidate)
+        if m:
+            return m.group(1)
+    cleaned = re.sub(r"[^A-Za-z0-9._-]+", "_", stl.stem).strip("_. ")
+    return cleaned or "part"
+
+
+# ── CORE CLASSES / MAIN FUNCTIONS ─────────────────────────────────────────────
+def main(argv: list[str] | None = None) -> int:
+    p = argparse.ArgumentParser(description="Make a QRCAD database from one ABC dataset chunk.")
+    p.add_argument("--chunk", type=int, default=0, help="which chunk, 0..99 (default 0)")
+    p.add_argument("--max-parts", type=int, default=2000,
+                   help="stop after this many STL files (default 2000; 0 = the whole chunk)")
+    p.add_argument("--out", type=Path, default=None, help="output folder (default dataset/abc_<chunk>)")
+    p.add_argument("--no-split", action="store_true",
+                   help="keep merged models as one file instead of splitting into bodies")
+    p.add_argument("--keep-archive", action="store_true", help="keep the downloaded .7z for reuse")
+    p.add_argument("--register", action="store_true", help="add the folder to a running QRCAD")
+    args = p.parse_args(argv)
+
+    logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
+    sevenzip = find_7z()
+    out = args.out or DATASET_DIR / f"abc_{args.chunk:04d}"
+    out.mkdir(parents=True, exist_ok=True)
+
+    url, name = chunk_url(args.chunk)
+    archive = CACHE_DIR / name
+    logger.info("chunk %d: %s", args.chunk, name)
+    download(url, archive, expected_md5(name))
+
+    members = list_members(sevenzip, archive)
+    logger.info("%d models in the archive", len(members))
+    # take an even spread rather than the first N: ABC ids cluster by upload batch
+    if args.max_parts and len(members) > args.max_parts:
+        step = len(members) / args.max_parts
+        members = [members[int(i * step)] for i in range(args.max_parts)]
+
+    staging = Path(tempfile.mkdtemp(prefix="abc_", dir=CACHE_DIR))
+    try:
+        logger.info("extracting %d models", len(members))
+        extract(sevenzip, archive, members, staging)
+
+        written = 0
+        for i, stl in enumerate(sorted(staging.rglob("*.stl")), start=1):
+            written += split_to_parts(stl, out, split=not args.no_split)
+            if i % 200 == 0:
+                print(f"\r  {i} models -> {written} parts", end="", flush=True)
+            if args.max_parts and written >= args.max_parts:
+                break
+        print()
+    finally:
+        shutil.rmtree(staging, ignore_errors=True)
+        if not args.keep_archive:
+            archive.unlink(missing_ok=True)
+
+    total = len(list(out.glob("*.stl")))
+    logger.info("%d STL parts in %s", total, out)
+    if args.register and not register(out):
+        logger.warning("QRCAD is not running; add the folder yourself on the Databases page")
+    if not args.register:
+        print(f"\nAdd this folder in QRCAD -> Databases:\n  {out}")
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
+
+# ==============================================================================
+# END OF FILE: fetch_abc.py
+# ==============================================================================
+# SUMMARY:
+#   Downloads one ABC dataset chunk and turns it into a flat folder of STL
+#   parts that QRCAD can index, splitting merged models into solid bodies.
+#
+# USAGE EXAMPLE:
+#   $ python scripts/fetch_abc.py --chunk 0 --max-parts 2000 --register
+#   $ python scripts/fetch_abc.py --chunk 3 --max-parts 0 --keep-archive
+#
+# KNOWN LIMITATIONS / TODO:
+#   - [ ] One chunk is ~8.7 GB; the whole stl2 set is ~600 GB.
+#   - [ ] Splitting by connected component treats a legitimately multi-body
+#         part as several parts, which is what T1 would otherwise have counted.
+#
+# CHANGELOG:
+#   2026-11-30  Initial implementation
+# ==============================================================================
