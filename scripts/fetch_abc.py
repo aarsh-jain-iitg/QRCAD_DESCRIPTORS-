@@ -17,7 +17,8 @@ PURPOSE:
     whole-model normalisation. Splitting by connected component undoes that.
 
 INPUTS:
-    - CLI: --chunk, --max-parts, --out, --keep-archive, --no-split, --register
+    - CLI: --chunk, --max-parts, --out, --cache, --min-speed, --wait-interval,
+      --max-wait, --keep-archive, --no-split, --register
     - Network: deep-geometry.github.io (chunk list, md5) and archive.nyu.edu.
     - 7-Zip (7z.exe) on PATH or in Program Files.
 
@@ -27,7 +28,7 @@ OUTPUTS:
 
 DEPENDENCIES:
     stdlib      : argparse, hashlib, logging, pathlib, re, shutil, subprocess,
-                  sys, tempfile, urllib
+                  sys, tempfile, time, urllib
     third-party : trimesh (splitting and re-export)
     internal    : (none; the app is reached over its own HTTP API)
 
@@ -47,6 +48,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import urllib.request
 from pathlib import Path
 
@@ -95,31 +97,52 @@ def expected_md5(name: str) -> str | None:
     return m.group(1) if m else None
 
 
-def download(url: str, dest: Path, want_md5: str | None) -> Path:
-    """Download with resume; returns dest. Verifies md5 when the dataset lists one."""
+def download(url: str, dest: Path, want_md5: str | None, attempts: int = 12) -> Path:
+    """
+    Download with resume, retrying when the connection drops.
+
+    An 8.7 GB transfer from the ABC mirror is routinely cut short part-way
+    (http.client.IncompleteRead), so each attempt re-opens the request with a
+    Range header starting from whatever is already on disk.
+    """
     dest.parent.mkdir(parents=True, exist_ok=True)
-    have = dest.stat().st_size if dest.exists() else 0
-    req = urllib.request.Request(url)
-    if have:
-        req.add_header("Range", f"bytes={have}-")
-    with urllib.request.urlopen(req, timeout=120) as r:
-        total = int(r.headers.get("Content-Length", 0)) + have
-        if have and r.status != 206:          # server ignored the range: start over
-            have, total = 0, int(r.headers.get("Content-Length", 0))
-            dest.unlink(missing_ok=True)
-        if have and have >= total > 0:
-            logger.info("archive already complete (%.2f GB)", have / 2**30)
-        else:
-            logger.info("downloading %.2f GB%s", (total - have) / 2**30, " (resuming)" if have else "")
-            with dest.open("ab" if have else "wb") as fh:
-                done = have
-                while chunk := r.read(BLOCK):
-                    fh.write(chunk)
-                    done += len(chunk)
-                    if total:
-                        print(f"\r  {done / 2**30:6.2f} / {total / 2**30:.2f} GB"
-                              f"  {100 * done / total:5.1f}%", end="", flush=True)
+    for attempt in range(1, attempts + 1):
+        have = dest.stat().st_size if dest.exists() else 0
+        try:
+            req = urllib.request.Request(url)
+            if have:
+                req.add_header("Range", f"bytes={have}-")
+            with urllib.request.urlopen(req, timeout=120) as r:
+                total = int(r.headers.get("Content-Length", 0)) + (have if r.status == 206 else 0)
+                if have and r.status != 206:          # server ignored the range: start over
+                    logger.warning("server will not resume; restarting the download")
+                    dest.unlink(missing_ok=True)
+                    have, total = 0, int(r.headers.get("Content-Length", 0))
+                if total and have >= total:
+                    logger.info("archive already complete (%.2f GB)", have / 2**30)
+                    break
+                logger.info("downloading %.2f GB%s (attempt %d)",
+                            (total - have) / 2**30, " (resuming)" if have else "", attempt)
+                with dest.open("ab" if have else "wb") as fh:
+                    done = have
+                    while chunk := r.read(BLOCK):
+                        fh.write(chunk)
+                        done += len(chunk)
+                        if total:
+                            print(f"\r  {done / 2**30:6.2f} / {total / 2**30:.2f} GB"
+                                  f"  {100 * done / total:5.1f}%", end="", flush=True)
+                print()
+            break
+        except Exception as exc:                      # dropped connection, reset, timeout
+            got = dest.stat().st_size if dest.exists() else 0
             print()
+            if attempt == attempts:
+                raise
+            if got <= have:                           # no forward progress: back off harder
+                time.sleep(min(60, 5 * attempt))
+            logger.warning("%s after %.2f GB; resuming (%d/%d)",
+                           type(exc).__name__, got / 2**30, attempt, attempts)
+
     if want_md5:
         logger.info("verifying checksum")
         h = hashlib.md5()
@@ -193,6 +216,29 @@ def split_to_parts(stl: Path, out_dir: Path, split: bool) -> int:
     return written
 
 
+def probe_speed(url: str, seconds: float = 12.0) -> float:
+    """
+    Throughput of the first few seconds of a download [MB/s].
+
+    archive.nyu.edu runs Apache mod_qos and rate-limits an IP that has just pulled
+    several GB, dropping it from megabytes to tens of kilobytes per second. Since the
+    mirror sends chunked responses with no Accept-Ranges, a slow attempt cannot be
+    resumed and is pure waste, so measure before committing to 8.7 GB.
+    """
+    got, t0 = 0, time.perf_counter()
+    try:
+        with urllib.request.urlopen(url, timeout=60) as r:
+            while time.perf_counter() - t0 < seconds:
+                block = r.read(1 << 16)
+                if not block:
+                    break
+                got += len(block)
+    except Exception:
+        pass
+    elapsed = max(time.perf_counter() - t0, 1e-3)
+    return got / elapsed / 2**20
+
+
 def register(folder: Path) -> bool:
     """Add the folder to a running QRCAD and select it. False if the app is not up."""
     try:
@@ -248,6 +294,15 @@ def main(argv: list[str] | None = None) -> int:
     p.add_argument("--out", type=Path, default=None, help="output folder (default dataset/abc_<chunk>)")
     p.add_argument("--no-split", action="store_true",
                    help="keep merged models as one file instead of splitting into bodies")
+    p.add_argument("--min-speed", type=float, default=1.0,
+                   help="MB/s the mirror must give before starting; 0 disables the check "
+                        "(default 1.0; it rate-limits an IP that just pulled several GB)")
+    p.add_argument("--wait-interval", type=int, default=10,
+                   help="minutes between speed probes while rate-limited (default 10)")
+    p.add_argument("--max-wait", type=float, default=12.0,
+                   help="hours to keep waiting for the limit to lift (default 12)")
+    p.add_argument("--cache", type=Path, default=None,
+                   help="where to put the .7z and the staging folder (default: beside --out)")
     p.add_argument("--keep-archive", action="store_true", help="keep the downloaded .7z for reuse")
     p.add_argument("--register", action="store_true", help="add the folder to a running QRCAD")
     args = p.parse_args(argv)
@@ -256,10 +311,28 @@ def main(argv: list[str] | None = None) -> int:
     sevenzip = find_7z()
     out = args.out or DATASET_DIR / f"abc_{args.chunk:04d}"
     out.mkdir(parents=True, exist_ok=True)
+    # the archive is ~8.7 GB: keep it next to the dataset, not inside the repo
+    cache = args.cache or (out.parent / "_abc_cache")
+    cache.mkdir(parents=True, exist_ok=True)
 
     url, name = chunk_url(args.chunk)
-    archive = CACHE_DIR / name
+    archive = cache / name
     logger.info("chunk %d: %s", args.chunk, name)
+
+    if args.min_speed > 0 and not archive.exists():
+        deadline = time.time() + args.max_wait * 3600
+        while True:
+            mbps = probe_speed(url)
+            if mbps >= args.min_speed:
+                logger.info("mirror is giving %.2f MB/s; starting", mbps)
+                break
+            if time.time() >= deadline:
+                raise SystemExit(f"mirror still rate-limited at {mbps:.2f} MB/s after "
+                                 f"{args.max_wait} h; try again later or from another network")
+            logger.info("mirror rate-limited at %.2f MB/s (want %.1f); waiting %d min",
+                        mbps, args.min_speed, args.wait_interval)
+            time.sleep(args.wait_interval * 60)
+
     download(url, archive, expected_md5(name))
 
     members = list_members(sevenzip, archive)
@@ -269,7 +342,7 @@ def main(argv: list[str] | None = None) -> int:
         step = len(members) / args.max_parts
         members = [members[int(i * step)] for i in range(args.max_parts)]
 
-    staging = Path(tempfile.mkdtemp(prefix="abc_", dir=CACHE_DIR))
+    staging = Path(tempfile.mkdtemp(prefix="abc_", dir=cache))
     try:
         logger.info("extracting %d models", len(members))
         extract(sevenzip, archive, members, staging)
@@ -317,4 +390,7 @@ if __name__ == "__main__":
 #
 # CHANGELOG:
 #   2026-11-30  Initial implementation
+#   2026-11-30  --cache, so the archive need not live inside the repo
+#   2026-11-30  download() retries and resumes: the mirror cuts long transfers short
+#   2026-11-30  wait out mod_qos rate-limiting instead of crawling through it
 # ==============================================================================
