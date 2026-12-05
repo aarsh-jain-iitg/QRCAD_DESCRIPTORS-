@@ -86,7 +86,8 @@ app.json.sort_keys = False                       # keep level order fast -> maxi
 LOCK = threading.Lock()
 CANCEL = threading.Event()
 # ponytail: one background job at a time (build or batch); add a queue if several users share the app
-JOB: dict = {"state": "idle", "kind": None, "db": None, "level": None, "done": 0, "total": 0, "message": ""}
+JOB: dict = {"state": "idle", "kind": None, "db": None, "level": None, "done": 0, "total": 0,
+             "files": 0, "message": ""}   # total = files needing work; files = all STLs in the folder
 STATE: dict = {"databases": [], "active": None, "recent": [], "last_batch": None, "tour_done": False}
 HISTORY: list[dict] = []
 WINDOW = None                      # set by desktop.py: the pywebview window (native folder dialog)
@@ -242,6 +243,8 @@ def run_batch(db: dict, level: str, bid: str, items: list[dict], top_k: int) -> 
 
 def run_build(db: dict, level: str, rebuild: bool) -> None:
     try:
+        # so the UI can say "12 of 89 new, 1234 already done" instead of a bare 89
+        JOB["files"] = len(stl_files(Path(db["path"])))
         report = build(db_cfg(db, level), rebuild=rebuild, progress=progress, cancel=CANCEL)
         # every lower level is a subset of this one: its vectors are cached, only its index is fitted
         for lower in list(LEVELS)[:list(LEVELS).index(level)]:
@@ -253,7 +256,7 @@ def run_build(db: dict, level: str, rebuild: bool) -> None:
             save_state()
         JOB.update(state="idle", message=f"{level.capitalize()} cache built: {report.n_indexed} of "
                                          f"{report.n_files} models indexed ({report.n_files_extracted} "
-                                         f"processed, {report.seconds:.0f} s)")
+                                         f"newly processed, {report.seconds:.0f} s)")
     except BuildCancelled as e:
         JOB.update(state="idle", message=f"Stopped. {e}. Build again to continue.")
     except Exception as e:                       # surfaced in the UI, not swallowed

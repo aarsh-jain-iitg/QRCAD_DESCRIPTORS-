@@ -143,7 +143,14 @@ function renderJob(j) {
   $('prog').firstChild.style.width = w; $('bProg').firstChild.style.width = w;
   const m = $('buildMsg');
   m.classList.toggle('error', j.state === 'error');
-  if (mine) m.textContent = j.message || (j.total ? `Processing ${j.done} of ${j.total} files (${LEVEL_NAMES[j.level]})` : 'Reading the folder…');
+  if (mine) {
+    // j.total is the files that still need work; j.files is everything in the folder
+    const cached = Math.max(0, (j.files || 0) - j.total);
+    m.textContent = j.message || (j.total
+      ? `Processing ${j.done} of ${j.total} files at ${LEVEL_NAMES[j.level]}`
+        + (cached ? ` · ${cached} already measured` : '')
+      : 'Reading the folder…');
+  }
   else if (j.kind === 'build' && j.message) m.textContent = j.message;
   if (j.kind === 'batch') $('batchMsg').textContent = running ? `Searching ${j.done} of ${j.total} parts…` : j.message;
 }
