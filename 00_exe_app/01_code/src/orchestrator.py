@@ -185,6 +185,40 @@ def resolve_device(device: str) -> str:
     return "cuda" if ok else "cpu"
 
 
+def stl_problem(path: Path) -> str | None:
+    """
+    Why this file cannot be a mesh, or None if it looks sound. Cheap: header only.
+
+    Checked in the parent during discovery so a broken file never costs a worker
+    slot or a 60 s timeout. A binary STL is 84 + 50*n bytes, so a truncated one
+    declares a triangle count its size cannot hold - and trimesh would try to
+    allocate for that count before failing.
+    """
+    try:
+        size = path.stat().st_size
+    except OSError as exc:
+        return f"unreadable: {exc.strerror or exc}"
+    if size == 0:
+        return "empty file"
+    if size < 84:
+        return f"too small to be an STL ({size} bytes)"
+    try:
+        with path.open("rb") as fh:
+            head = fh.read(512)
+    except OSError as exc:
+        return f"unreadable: {exc.strerror or exc}"
+    if head[:5].lstrip().lower().startswith(b"solid") and b"facet" in head:
+        return None                                   # ASCII STL: trimesh parses it
+    count = int.from_bytes(head[80:84], "little")
+    if count == 0:
+        return "binary STL declares 0 triangles"
+    expect = 84 + 50 * count
+    if expect != size:
+        return (f"truncated or corrupt: declares {count:,} triangles "
+                f"({expect:,} bytes) but the file is {size:,} bytes")
+    return None
+
+
 def _signature(cfg: Config, descs: list[Descriptor]) -> str:
     """Hash of everything that must match between build and query."""
     payload = {"fp": cfg.fingerprint(), "descs": [(d.name, d.version, d.cache_params()) for d in descs],
@@ -382,6 +416,7 @@ def build(cfg: Config, rebuild: bool = False,
     caches: dict[str, DatasetCache] = {}
     entries: list[dict[str, Any]] = []
     jobs: list[dict[str, Any]] = []
+    failures: list[tuple[str, str]] = []
     for ds in datasets:
         cdir = cfg.cache_dir / ds
         cache = DatasetCache(cdir) if rebuild else DatasetCache.load(cdir)
@@ -389,6 +424,11 @@ def build(cfg: Config, rebuild: bool = False,
         root = cfg.dataset_root / ds
         for p in sorted(q for q in root.rglob("*") if q.is_file() and q.suffix.lower() == ".stl"):
             rel = p.relative_to(root).as_posix()
+            problem = stl_problem(p)
+            if problem is not None:                   # never hand a broken file to a worker
+                failures.append((f"{ds}/{rel}", problem))
+                logger.warning("skipped %s/%s: %s", ds, rel, problem)
+                continue
             sha = cache.file_sha(rel, p)
             keys = {d.name: cache_key(sha, d, fp) for d in descs}
             e = {"dataset": ds, "rel": rel, "path": str(p), "sha": sha, "keys": keys,
@@ -403,7 +443,6 @@ def build(cfg: Config, rebuild: bool = False,
 
     logger.info("build: %d files in %s, %d need extraction (device=%s)",
                 len(entries), datasets, len(jobs), device)
-    failures: list[tuple[str, str]] = []
     n_vec = 0
     if progress:
         progress(0, len(jobs))
@@ -646,6 +685,8 @@ def evaluate(cfg: Config) -> dict[str, Any]:
 # CHANGELOG:
 #   2026-09-23  Initial implementation
 #   2026-10-29  build(progress=...) callback; rank_vectors() split out of query() for batch search
+#   2026-12-06  stl_problem(): reject empty, truncated and corrupt files during
+#               discovery, before they reach a worker
 #   2026-11-27  QRCAD app: per-level index_dir, prune keeps all descriptors' keys,
 #               checkpoint every CHECKPOINT_EVERY files, cancel event, tqdm dropped
 # ==============================================================================

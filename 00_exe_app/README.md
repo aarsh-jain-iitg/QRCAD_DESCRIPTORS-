@@ -69,9 +69,19 @@ higher level only computes the new descriptors. Going back down a level deletes 
 | High | + lbe, mts, d4 (12) | +56.8 s |
 | Maximum | + ncf, curvature, crs_a (15) | +4.1 min (curvature alone costs 3.25 s/part) |
 
-Workers = every core that fits in 75 % of RAM, at 900 MB each. One Maximum worker peaked at
-816 MB on the largest part. The cache is saved every 200 files, and a stopped build resumes
-where it left off.
+Workers = as many as **free** memory allows, 900 MB each, capped at 60 % of whatever is still
+available and never more than the core count. A worker peaks near 860 MB at Maximum whatever the
+mesh size, because the descriptors allocate from `n_samples` rather than from the triangle count:
+a 2 KB part costs the same as a 13 MB one. Sizing from *total* RAM instead put 13 workers on a
+16 GB machine, 11.2 GB of pool against 8 GB free, and the build died with `MemoryError` on
+allocations of a few hundred KB — Windows refuses those once committed memory hits its limit,
+however free the RAM looks. Set `workers` in config.toml to force a number.
+
+Files are checked before a worker sees them: empty, too short, or a binary STL whose declared
+triangle count does not match its size are rejected during discovery with a reason, so a corrupt
+file never costs a worker slot or a timeout.
+
+The cache is saved every 200 files, and a stopped build resumes where it left off.
 
 ## File Map
 | File | Purpose |

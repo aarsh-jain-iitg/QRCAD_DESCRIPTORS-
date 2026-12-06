@@ -48,7 +48,8 @@ METRICS = ("cosine", "l2")
 COMPRESSIONS = ("none", "pca")
 DEVICES = ("auto", "cuda", "cpu")
 FUSIONS = ("weighted_zscore", "rank_fusion")
-WORKER_RAM_MB = 900                      # [MB] budget per worker: measured peak 816 MB, largest part, all 15
+WORKER_RAM_MB = 900                      # [MB] per worker: measured 858 MB peak at Maximum, any mesh size
+MEMORY_FRACTION = 0.6                    # [-] of free memory the pool may take, leaving room for the rest
 
 SCHEMA: dict[str, dict[str, type | tuple[type, ...]]] = {
     "paths": {"dataset_root": str, "datasets": list, "cache_dir": str, "output_dir": str},
@@ -106,18 +107,30 @@ def _descriptor_params(raw: dict[str, Any]) -> dict[str, dict[str, Any]]:
     return out
 
 
-def _total_ram_mb() -> float:
-    """Physical RAM [MB]; inf when it cannot be read (then cores alone decide)."""
+def _memory_mb() -> tuple[float, float]:
+    """
+    (available physical RAM, available commit) in MB; (inf, inf) if unreadable.
+
+    Both matter. Windows refuses an allocation once committed memory reaches its
+    limit even while physical RAM looks free, which is how a build sizing itself
+    from *total* RAM failed to allocate 469 KiB on a 16 GB machine.
+    """
     if sys.platform == "win32":
         class MemStatus(ctypes.Structure):
             _fields_ = [("dwLength", ctypes.c_ulong), ("dwMemoryLoad", ctypes.c_ulong),
-                        ("ullTotalPhys", ctypes.c_ulonglong)] + [(f"x{i}", ctypes.c_ulonglong) for i in range(6)]
+                        ("ullTotalPhys", ctypes.c_ulonglong), ("ullAvailPhys", ctypes.c_ulonglong),
+                        ("ullTotalPageFile", ctypes.c_ulonglong), ("ullAvailPageFile", ctypes.c_ulonglong),
+                        ("ullTotalVirtual", ctypes.c_ulonglong), ("ullAvailVirtual", ctypes.c_ulonglong),
+                        ("ullAvailExtendedVirtual", ctypes.c_ulonglong)]
         m = MemStatus(dwLength=ctypes.sizeof(MemStatus))
-        return m.ullTotalPhys / 2**20 if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)) else float("inf")
-    try:
-        return os.sysconf("SC_PAGE_SIZE") * os.sysconf("SC_PHYS_PAGES") / 2**20
+        if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(m)):
+            return m.ullAvailPhys / 2**20, m.ullAvailPageFile / 2**20
+        return float("inf"), float("inf")
+    try:                                            # POSIX: no commit limit to speak of
+        avail = os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE") / 2**20
+        return avail, float("inf")
     except (ValueError, OSError, AttributeError):
-        return float("inf")
+        return float("inf"), float("inf")
 
 
 # ── CORE CLASSES / MAIN FUNCTIONS ─────────────────────────────────────────────
@@ -161,11 +174,22 @@ class Config:
         return float(self.weights.get(name, 1.0))
 
     def n_workers(self) -> int:
-        """workers > 0 as given; 0 = every core, capped so the pool fits in 75 % of RAM."""
+        """
+        workers > 0 as given; 0 = every core the free memory can actually feed.
+
+        Each worker is a whole process holding fixed-size sampling buffers, measured
+        at ~860 MB peak at the Maximum level regardless of how small the mesh is, so
+        the limit is memory rather than cores on any ordinary machine. Sizing from
+        memory still *free* leaves room for whatever else the user is running.
+        """
         if self.workers > 0:
             return self.workers
-        by_ram = int(0.75 * _total_ram_mb() / WORKER_RAM_MB) if _total_ram_mb() != float("inf") else 10**6
-        return max(1, min(os.cpu_count() or 1, by_ram))
+        avail_ram, avail_commit = _memory_mb()
+        headroom = min(avail_ram, avail_commit)
+        if headroom == float("inf"):
+            return max(1, os.cpu_count() or 1)
+        by_memory = int(MEMORY_FRACTION * headroom / WORKER_RAM_MB)
+        return max(1, min(os.cpu_count() or 1, by_memory))
 
 
 def config_from_dict(data: dict[str, Any], root: Path = ROOT_DIR) -> Config:
@@ -270,4 +294,6 @@ def load_config(path: Path = DEFAULT_CONFIG, root: Path = ROOT_DIR) -> Config:
 # CHANGELOG:
 #   2026-09-23  Initial implementation
 #   2026-11-27  QRCAD app: index_dir field; workers = 0 uses every core that fits in RAM
+#   2026-12-06  size the pool from memory still free, and from the commit limit too:
+#               13 workers x 858 MB exhausted commit on a 16 GB machine mid-build
 # ==============================================================================

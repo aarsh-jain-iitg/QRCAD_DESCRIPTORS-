@@ -21,7 +21,7 @@ seed       = 42
 device     = "auto"               # "auto" | "cuda" | "cpu"  (auto = cpu: GPU measured no faster, see README)
 n_samples  = 20000                # PDF: n = 2e4 surface samples
 timeout_s  = 60                   # per STL file
-workers    = 0                    # 0 = min(cpu_count, 8); 1 = serial
+workers    = 0                    # 0 = as many as free memory allows (~900 MB each); set a number to force it
 scale_rule = "rms_radius"         # "bbox_diagonal" | "rms_radius" | "unit_area"
 enabled    = ["all"]              # or a list of descriptor names
 fusion     = "weighted_zscore"    # "weighted_zscore" | "rank_fusion"
