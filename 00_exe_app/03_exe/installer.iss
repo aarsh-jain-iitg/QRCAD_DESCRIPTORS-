@@ -1,5 +1,5 @@
 ; QRCAD installer (Inno Setup 6). Build with 03_exe\make_installer.ps1, which runs:
-;   ISCC.exe /DAppVersion=1.0.0 installer.iss
+;   ISCC.exe /DAppVersion=1.1.0 installer.iss
 ;
 ; The older Electron "QRCAD 3D Retrieval System" 2.0.0 (by Venkata Gowtham Royal K) used to own
 ; %LOCALAPPDATA%\Programs\QRCAD and the desktop shortcut QRCAD.lnk; it was uninstalled on
@@ -12,7 +12,7 @@
 #define AppURL        "https://parikalp.com"
 #define AppExe        "QRCAD.exe"
 #ifndef AppVersion
-  #define AppVersion  "1.0.0"
+  #define AppVersion  "1.1.0"
 #endif
 
 [Setup]

@@ -22,7 +22,7 @@ python -m nuitka `
   --include-data-files="$app\01_code\src\config.toml=src\config.toml" `
   --windows-console-mode=disable `
   --windows-icon-from-ico="$app\02_ui\static\icon.ico" `
-  --company-name="Parikalp Solutions Pvt Ltd" --product-name=QRCAD --file-version=1.0.0 --product-version=1.0.0 `
+  --company-name="Parikalp Solutions Pvt Ltd" --product-name=QRCAD --file-version=1.1.0 --product-version=1.1.0 `
   --file-description="QRCAD CAD part search" `
   --output-filename=QRCAD.exe `
   --output-dir="$here" `

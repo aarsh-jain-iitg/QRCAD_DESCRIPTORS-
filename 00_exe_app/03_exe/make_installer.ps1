@@ -3,7 +3,7 @@
 #   powershell -ExecutionPolicy Bypass -File 00_exe_app\03_exe\make_installer.ps1
 # Needs Inno Setup 6: winget install JRSoftware.InnoSetup
 
-param([string]$AppVersion = "1.0.0")
+param([string]$AppVersion = "1.1.0")
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 

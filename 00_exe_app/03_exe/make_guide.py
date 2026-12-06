@@ -57,7 +57,7 @@ PANEL = HexColor("#FFFFFF")
 TITLE = "QRCAD"
 SUBTITLE = "Installation & Getting Started"
 COMPANY = "Parikalp Solutions Pvt Ltd"
-VERSION = "Version 1.0.0"
+VERSION = "Version 1.1.0"
 WEBSITE = "parikalp.com"
 
 BODY = "Helvetica"
@@ -309,7 +309,7 @@ def page_before(c: canvas.Canvas) -> None:
     c.setFillColor(INK)
     c.drawString(MARGIN, y, "What you received")
     y -= 7 * MM
-    y = para(c, "One file: QRCAD_Setup_1.0.0.exe (about 72 MB). Everything QRCAD needs is inside it. "
+    y = para(c, "One file: QRCAD_Setup_1.1.0.exe (about 72 MB). Everything QRCAD needs is inside it. "
                 "You do not need Python, CUDA, a licence key or an internet connection.",
              MARGIN, y, w, size=10.5)
     y -= 7 * MM
@@ -347,7 +347,7 @@ def page_install_a(c: canvas.Canvas) -> None:
     w = PAGE_W - 2 * MARGIN
     half = (w - 8 * MM) / 2
 
-    y = para(c, "Double-click QRCAD_Setup_1.0.0.exe and follow the wizard. It takes under a minute. "
+    y = para(c, "Double-click QRCAD_Setup_1.1.0.exe and follow the wizard. It takes under a minute. "
                 "The very first launch afterwards takes up to a minute while Windows checks the "
                 "program; it opens in about a second from then on.",
              MARGIN, y, w, size=11, leading=5.5)

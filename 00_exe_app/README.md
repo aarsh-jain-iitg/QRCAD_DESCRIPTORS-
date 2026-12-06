@@ -25,7 +25,7 @@ Build the exe (20-40 min, needs MSVC Build Tools):
 ```
 powershell -ExecutionPolicy Bypass -File 03_exe/build.ps1
 ```
-That also builds the installer. **Send `03_exe/QRCAD_Setup_1.0.0.exe` (65 MB).** The recipient
+That also builds the installer. **Send `03_exe/QRCAD_Setup_1.1.0.exe` (65 MB).** The recipient
 runs it, picks "just me" (no admin) or "all users", and gets QRCAD in the Start menu with an
 uninstaller. To rebuild only the installer after a UI change, run `03_exe/make_installer.ps1`
 (about 2 min, no recompile). Zipping `03_exe/QRCAD/` and sending that still works if someone
@@ -103,6 +103,7 @@ The cache is saved every 200 files, and a stopped build resumes where it left of
 | `03_exe/build.ps1` | Nuitka build script; ends by building the installer |
 | `03_exe/installer.iss` | Inno Setup script: Start menu, shortcuts, uninstaller |
 | `03_exe/make_installer.ps1` | Builds the installer on its own, without recompiling |
+| `VERSIONS.md` | Why each version exists, what changed, what it affects |
 | `03_exe/make_guide.py` | Builds the install guide PDF from `guide_assets/` |
 | `03_exe/guide_assets/` | Screenshots and logos the guide is made from |
 | `03_exe/sign.ps1` | Optional code signing (self-signed, OV or EV certificate) |
