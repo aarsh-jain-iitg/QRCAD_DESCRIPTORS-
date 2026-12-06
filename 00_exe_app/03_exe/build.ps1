@@ -8,8 +8,11 @@ $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 $app  = Split-Path -Parent $here
 $env:PYTHONPATH = "$app\01_code;$app\02_ui"
 
+# --low-memory and a capped job count: Nuitka's optimiser needs several GB and the C stage
+# forks one compiler per core, which the OS kills on a 16 GB machine with a browser open.
 python -m nuitka `
   --mode=standalone --msvc=latest --assume-yes-for-downloads `
+  --low-memory --jobs=6 `
   --include-package=src `
   --include-package=trimesh --include-package-data=trimesh `
   --include-package=gudhi --include-package=robust_laplacian `
