@@ -43,6 +43,7 @@ import argparse
 import hashlib
 import json
 import logging
+import os
 import re
 import shutil
 import subprocess
@@ -56,14 +57,25 @@ from pathlib import Path
 ROOT_DIR = Path(__file__).resolve().parent.parent
 DATASET_DIR = ROOT_DIR / "dataset"
 CACHE_DIR = DATASET_DIR / "_abc_cache"
+SCRIPTS_DIR = ROOT_DIR / "scripts"
+STEP_WORKER = SCRIPTS_DIR / "abc_step_to_stl.py"
 
 # ── CONSTANTS ─────────────────────────────────────────────────────────────────
 BASE_URL = "https://deep-geometry.github.io/abc-dataset/data/"
-CHUNK_LIST = "stl2_v00.txt"        # the only STL format published as bulk chunks
 MD5_LIST = "md5.yml"
+# (chunk list, member extension) per source format. stl2 is ABC's own mesh, but that
+# chunk is 9.15 GB and the mirror honours no Range request, so a cut connection
+# restarts it; step is 1.56 GB and arrives in one go, at the cost of meshing it here.
+FORMATS = {"stl2": ("stl2_v00.txt", ".stl"), "step": ("step_v00.txt", ".step")}
+MESH_LINEAR = 0.005                # [-] linear deflection, relative to shape size
+MESH_ANGULAR = 0.5                 # [rad] angular deflection
+PROGRESS_EVERY = 5.0               # [s] between progress lines while meshing
 MIN_FACES = 12                     # [-] below this a "body" is debris, not a part
 BLOCK = 1 << 20                    # [bytes] download block
 SEVENZIP = ("7z", r"C:\Program Files\7-Zip\7z.exe", r"C:\Program Files (x86)\7-Zip\7z.exe")
+
+FREECAD = ("freecadcmd", r"C:\Program Files\FreeCAD 1.1\bin\freecadcmd.exe",
+           r"C:\Program Files\FreeCAD 1.0\bin\freecadcmd.exe")
 
 logger = logging.getLogger("fetch_abc")
 
@@ -78,18 +90,37 @@ def find_7z() -> str:
     raise FileNotFoundError("7-Zip not found: install it (winget install 7zip.7zip) or add 7z to PATH")
 
 
+def find_freecad() -> str:
+    """Path to freecadcmd, which meshes the STEP models (--format step only)."""
+    for cand in FREECAD:
+        found = shutil.which(cand) if "\\" not in cand else (cand if Path(cand).is_file() else None)
+        if found:
+            return found
+    raise FileNotFoundError("FreeCAD not found: install it (winget install FreeCAD.FreeCAD) "
+                            "or add freecadcmd to PATH")
+
+
 def fetch_text(name: str) -> str:
     with urllib.request.urlopen(BASE_URL + name, timeout=120) as r:
         return r.read().decode(errors="replace")
 
 
-def chunk_url(chunk: int) -> tuple[str, str]:
-    """(url, filename) of one stl2 chunk."""
-    lines = [l.split() for l in fetch_text(CHUNK_LIST).splitlines() if l.strip()]
+def chunk_url(chunk: int, list_name: str) -> tuple[str, str]:
+    """(url, filename) of one chunk, from the chunk list of the chosen format."""
+    lines = [l.split() for l in fetch_text(list_name).splitlines() if l.strip()]
     if not 0 <= chunk < len(lines):
         raise ValueError(f"--chunk must be 0..{len(lines) - 1}")
     url, name = lines[chunk][0], lines[chunk][1]
     return url, name
+
+
+def md5_of(path: Path) -> str:
+    """md5 of a file, read in blocks."""
+    digest = hashlib.md5()
+    with path.open("rb") as fh:
+        while block := fh.read(BLOCK):
+            digest.update(block)
+    return digest.hexdigest()
 
 
 def expected_md5(name: str) -> str | None:
@@ -106,6 +137,12 @@ def download(url: str, dest: Path, want_md5: str | None, attempts: int = 12) -> 
     Range header starting from whatever is already on disk.
     """
     dest.parent.mkdir(parents=True, exist_ok=True)
+    # The mirror sends no Content-Length on the REST endpoint and answers 200 to a
+    # Range request, so size alone cannot tell a finished archive from a partial
+    # one: without this check a kept archive would be deleted and pulled again.
+    if dest.exists() and want_md5 and md5_of(dest) == want_md5:
+        logger.info("archive already present and verified (%.2f GB)", dest.stat().st_size / 2**30)
+        return dest
     for attempt in range(1, attempts + 1):
         have = dest.stat().st_size if dest.exists() else 0
         try:
@@ -145,21 +182,18 @@ def download(url: str, dest: Path, want_md5: str | None, attempts: int = 12) -> 
 
     if want_md5:
         logger.info("verifying checksum")
-        h = hashlib.md5()
-        with dest.open("rb") as fh:
-            while block := fh.read(BLOCK):
-                h.update(block)
-        if h.hexdigest() != want_md5:
+        if md5_of(dest) != want_md5:
             raise RuntimeError(f"md5 mismatch for {dest.name}: delete it and retry")
         logger.info("checksum ok")
     return dest
 
 
-def list_members(sevenzip: str, archive: Path) -> list[str]:
-    """Paths of the .stl files inside the archive, without extracting it."""
+def list_members(sevenzip: str, archive: Path, ext: str = ".stl") -> list[str]:
+    """Paths of the archive's members with this extension, without extracting it."""
     out = subprocess.run([sevenzip, "l", "-ba", "-slt", str(archive)],
                          capture_output=True, text=True, check=True).stdout
-    return [m.group(1).strip() for m in re.finditer(r"^Path = (.+\.stl)\s*$", out, re.M | re.I)]
+    pattern = r"^Path = (.+%s)\s*$" % re.escape(ext)
+    return [m.group(1).strip() for m in re.finditer(pattern, out, re.M | re.I)]
 
 
 def extract(sevenzip: str, archive: Path, members: list[str], into: Path) -> None:
@@ -286,11 +320,77 @@ def safe_stem(stl: Path) -> str:
 
 
 # ── CORE CLASSES / MAIN FUNCTIONS ─────────────────────────────────────────────
+def convert_step(freecad: str, staging: Path, out: Path, workers: int, split: bool) -> int:
+    """
+    Mesh every extracted STEP model into STL parts. Returns how many were written.
+
+    Work is spread over `workers` FreeCAD processes, because Part/MeshPart live in
+    FreeCAD's own interpreter and cannot be imported here. freecadcmd takes no
+    script arguments (it treats argv as documents to open), so each worker reads
+    its slice of the file list out of the environment; each writes to a log file
+    rather than a pipe, since FreeCAD streams tessellation progress to stdout and
+    would fill a pipe that the parent is not yet reading.
+    """
+    paths = sorted(str(path) for path in staging.rglob("*.step"))
+    if not paths:
+        return 0
+    out.mkdir(parents=True, exist_ok=True)
+    workers = max(1, min(workers, len(paths)))
+    logger.info("meshing %d models in %d FreeCAD workers", len(paths), workers)
+
+    procs, logs, handles = [], [], []
+    try:
+        for i in range(workers):
+            listfile = staging / f"_worker_{i}.txt"
+            # round-robin, so the few very large models do not all land on one worker
+            listfile.write_text("\n".join(paths[i::workers]), encoding="utf-8")
+            log = staging / f"_worker_{i}.log"
+            logs.append(log)
+            handle = log.open("w", encoding="utf-8")
+            handles.append(handle)
+            env = {**os.environ,
+                   "ABC_STEP_LIST": str(listfile),
+                   "ABC_OUT": str(out),
+                   "ABC_SPLIT": "1" if split else "0",
+                   "ABC_LINEAR": str(MESH_LINEAR),
+                   "ABC_ANGULAR": str(MESH_ANGULAR)}
+            procs.append(subprocess.Popen([freecad, STEP_WORKER.name], cwd=str(SCRIPTS_DIR),
+                                          env=env, stdout=handle, stderr=subprocess.STDOUT))
+
+        while any(proc.poll() is None for proc in procs):
+            time.sleep(PROGRESS_EVERY)
+            print(f"\r  {len(list(out.glob('*.stl')))} parts written", end="", flush=True)
+        print()
+    finally:
+        for handle in handles:
+            handle.close()
+
+    written, failures = 0, []
+    for log in logs:
+        for line in log.read_text(encoding="utf-8", errors="replace").splitlines():
+            if line.startswith("OK "):
+                written += int(line.split(" ", 2)[1])
+            elif line.startswith("FAIL "):
+                failures.append(line[5:])
+    if failures:
+        logger.warning("%d of %d models failed to mesh, e.g. %s",
+                       len(failures), len(paths), "; ".join(failures[:3]))
+    return written
+
+
 def main(argv: list[str] | None = None) -> int:
     p = argparse.ArgumentParser(description="Make a QRCAD database from one ABC dataset chunk.")
     p.add_argument("--chunk", type=int, default=0, help="which chunk, 0..99 (default 0)")
+    p.add_argument("--format", choices=sorted(FORMATS), default="stl2",
+                   help="source format: stl2 = ABC's own merged meshes, 9.15 GB per chunk and "
+                        "the mirror cannot resume it; step = the CAD models, 1.56 GB per chunk, "
+                        "meshed here by FreeCAD (default stl2)")
+    p.add_argument("--workers", type=int, default=0,
+                   help="FreeCAD meshing processes for --format step (0 = min(cpu, 12))")
     p.add_argument("--max-parts", type=int, default=2000,
-                   help="stop after this many STL files (default 2000; 0 = the whole chunk)")
+                   help="stop after this many STL files, or with --format step cap the models "
+                        "extracted, since bodies per model are unknown until they are meshed "
+                        "(default 2000; 0 = the whole chunk)")
     p.add_argument("--out", type=Path, default=None, help="output folder (default dataset/abc_<chunk>)")
     p.add_argument("--no-split", action="store_true",
                    help="keep merged models as one file instead of splitting into bodies")
@@ -309,13 +409,15 @@ def main(argv: list[str] | None = None) -> int:
 
     logging.basicConfig(level=logging.INFO, format="%(levelname)s: %(message)s")
     sevenzip = find_7z()
+    chunk_list, member_ext = FORMATS[args.format]
+    freecad = find_freecad() if args.format == "step" else ""
     out = args.out or DATASET_DIR / f"abc_{args.chunk:04d}"
     out.mkdir(parents=True, exist_ok=True)
     # the archive is ~8.7 GB: keep it next to the dataset, not inside the repo
     cache = args.cache or (out.parent / "_abc_cache")
     cache.mkdir(parents=True, exist_ok=True)
 
-    url, name = chunk_url(args.chunk)
+    url, name = chunk_url(args.chunk, chunk_list)
     archive = cache / name
     logger.info("chunk %d: %s", args.chunk, name)
 
@@ -335,7 +437,7 @@ def main(argv: list[str] | None = None) -> int:
 
     download(url, archive, expected_md5(name))
 
-    members = list_members(sevenzip, archive)
+    members = list_members(sevenzip, archive, member_ext)
     logger.info("%d models in the archive", len(members))
     # take an even spread rather than the first N: ABC ids cluster by upload batch
     if args.max_parts and len(members) > args.max_parts:
@@ -347,14 +449,19 @@ def main(argv: list[str] | None = None) -> int:
         logger.info("extracting %d models", len(members))
         extract(sevenzip, archive, members, staging)
 
-        written = 0
-        for i, stl in enumerate(sorted(staging.rglob("*.stl")), start=1):
-            written += split_to_parts(stl, out, split=not args.no_split)
-            if i % 200 == 0:
-                print(f"\r  {i} models -> {written} parts", end="", flush=True)
-            if args.max_parts and written >= args.max_parts:
-                break
-        print()
+        if args.format == "step":
+            written = convert_step(freecad, staging, out,
+                                   args.workers or min(os.cpu_count() or 1, 12),
+                                   split=not args.no_split)
+        else:
+            written = 0
+            for i, stl in enumerate(sorted(staging.rglob("*.stl")), start=1):
+                written += split_to_parts(stl, out, split=not args.no_split)
+                if i % 200 == 0:
+                    print(f"\r  {i} models -> {written} parts", end="", flush=True)
+                if args.max_parts and written >= args.max_parts:
+                    break
+            print()
     finally:
         shutil.rmtree(staging, ignore_errors=True)
         if not args.keep_archive:
