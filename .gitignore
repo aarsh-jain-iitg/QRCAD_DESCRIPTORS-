@@ -8,3 +8,6 @@ __pycache__/
 SENDING/
 SENDING.zip
 dataset/small_set/
+
+# archived installers: kept on disk, never in git
+00_exe_app/versions/

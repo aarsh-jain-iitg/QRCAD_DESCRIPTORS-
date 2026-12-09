@@ -19,13 +19,13 @@ Run from source:
 ```
 python 02_ui/desktop.py              # the app window
 python 02_ui/server.py 5055          # or the same UI in a browser at http://127.0.0.1:5055
-python -m pytest 01_code/tests -q    # 89 tests: descriptor invariance, cache, levels, end to end
+python -m pytest 01_code/tests -q    # 92 tests: descriptor invariance, cache, levels, corrupt files, end to end
 ```
-Build the exe (20-40 min, needs MSVC Build Tools):
+Build the exe (about 80 min, needs MSVC Build Tools):
 ```
 powershell -ExecutionPolicy Bypass -File 03_exe/build.ps1
 ```
-That also builds the installer. **Send `03_exe/QRCAD_Setup_1.1.0.exe` (65 MB).** The recipient
+That also builds the installer. **Send `03_exe/QRCAD_Setup_1.1.0.exe` (84 MB).** The recipient
 runs it, picks "just me" (no admin) or "all users", and gets QRCAD in the Start menu with an
 uninstaller. To rebuild only the installer after a UI change, run `03_exe/make_installer.ps1`
 (about 2 min, no recompile). Zipping `03_exe/QRCAD/` and sending that still works if someone
@@ -49,7 +49,7 @@ or the second install will overwrite the first.
 ## Launch time
 
 Measured 2026-11-27 on the installed build: **the first launch takes about 53 s, every launch after
-it takes 1.3 s.** Windows scans a 135 MB binary it has never seen before, and that happens in the
+it takes 1.3 s.** Windows scans a 229 MB binary it has never seen before, and that happens in the
 OS loader before any of this app's code runs, so nothing in the app can mask it. An earlier attempt
 to pre-warm the scan from the installer (reading the exe behind the progress bar) was measured and
 made no difference, because Windows scans on execute rather than on read; it was removed. The only
@@ -119,6 +119,7 @@ The cache is saved every 200 files, and a stopped build resumes where it left of
 ## Changelog
 | Date | Change |
 |---|---|
+| 2026-12-07 | **1.1.0**: worker pool sized from free memory (fixes `MemoryError` on an 18k-file build); corrupt STLs rejected during discovery; honest progress label; `VERSIONS.md`; `--low-memory --jobs=6` so the build survives a 16 GB machine |
 | 2026-11-27 | Install guide PDF; app icon is the full logo; publisher is Parikalp Solutions Pvt Ltd; PIL and lxml dropped from the build |
 | 2026-11-27 | Inno Setup installer: Start menu, desktop shortcut, uninstaller, per-user or all-users. Installs as plain "QRCAD" (the old 2.0.0 was uninstalled to free the name) |
 | 2026-11-27 | Orthographic 3D views; "What the descriptors mean" card page using the real A/B part pairs from the Descriptor_Alignment deck, linked from results |

@@ -49,6 +49,12 @@ and 1 was already cached from a lower level. That looked like a cap on what the 
 It now reads "Processing 12 of 89 files at Maximum · 1 already measured".
 *Files: `02_ui/server.py`, `02_ui/static/app.js`.*
 
+**4. The build script no longer exhausts the build machine.**
+Nuitka's C stage forks one compiler per core; on a 16 GB machine with a browser open the OS killed
+it silently twice, leaving no C files and no error. `--low-memory --jobs=6` caps it. The compile
+takes about 80 minutes instead of 40, which is the same trade as item 1.
+*File: `03_exe/build.ps1`.*
+
 ### What it means in use
 
 - **Large databases build instead of failing.** The pool adapts to whatever memory is free at the
@@ -67,9 +73,13 @@ It now reads "Processing 12 of 89 files at Maximum · 1 already measured".
 
 ### Verified
 
-- 88 tests pass, plus a new `tests/test_corrupt_files.py`: 12 sound files indexed and 4 corrupt
-  ones rejected, both serially and through the pool.
+- **92 tests pass** (89 from 1.0.0 plus 3 new in `tests/test_corrupt_files.py`): sound files index
+  while four kinds of broken STL - empty, shorter than a header, truncated, and a declared
+  triangle count of 90 million - are rejected with a reason, both serially and through the pool.
 - Worker count on the failing machine: 13 → 5.
+- Built on 2026-12-07: `QRCAD.exe` 229 MB, program folder 460 MB,
+  `QRCAD_Setup_1.1.0.exe` **84 MB**. Version resource reads 1.1.0.0, publisher
+  "Parikalp Solutions Pvt Ltd". No `.py` or `.pyc` anywhere in the shipped folder.
 
 ---
 
