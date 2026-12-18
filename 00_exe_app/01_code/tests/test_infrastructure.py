@@ -190,11 +190,12 @@ def test_levels_are_additive(tmp_path, sample_dir, make_cfg):
     base = make_cfg(sample_dir.parent, workers=2)
     cfgs = {lv: replace(base, enabled=descriptors_for(lv), weights=weights_for(lv),
                         index_dir=f"_index_{lv}") for lv in ("fast", "balanced")}
-    assert build(cfgs["fast"]).n_vectors_computed == 14 * 5
-    assert build(cfgs["balanced"]).n_vectors_computed == 14 * 4
+    n_fast, n_bal = len(descriptors_for("fast")), len(descriptors_for("balanced"))
+    assert build(cfgs["fast"]).n_vectors_computed == 14 * n_fast
+    assert build(cfgs["balanced"]).n_vectors_computed == 14 * (n_bal - n_fast)
     n = len(DatasetCache.load(base.cache_dir / sample_dir.name).vectors)
     assert build(cfgs["fast"]).n_vectors_computed == 0
-    assert len(DatasetCache.load(base.cache_dir / sample_dir.name).vectors) == n == 14 * 9
+    assert len(DatasetCache.load(base.cache_dir / sample_dir.name).vectors) == n == 14 * n_bal
     assert query(sample_dir / "torus" / "torus_01.stl", cfgs["fast"]).hits[0].exact_match
 
 # ==============================================================================
@@ -211,4 +212,5 @@ def test_levels_are_additive(tmp_path, sample_dir, make_cfg):
 #
 # CHANGELOG:
 #   2026-09-23  Initial implementation
+#   2026-12-18  test_levels_are_additive counts descriptors instead of hardcoding 5/4/9
 # ==============================================================================

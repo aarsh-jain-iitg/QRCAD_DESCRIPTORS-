@@ -81,6 +81,7 @@ SUBTITLE = "Project report — retrieval pipeline, delivery, and the BLR re-rank
 PROJECT_TAG = "QRCAD: training-free 15-descriptor retrieval over folders of CAD parts"
 PREPARED_FOR = "Parikalp Solutions Pvt Ltd"
 COVER_DATE = "6 December 2026"
+RUNNING_HEAD = "QRCAD · Project report"   # top-left of every page after the cover
 
 GLYPH_FIX = {"ℓ": "<i>l</i>"}     # script small l falls back to a black box
 
@@ -340,7 +341,7 @@ def furniture(canvas, doc) -> None:
     canvas.saveState()
     canvas.setFont("Helvetica", 7.5)
     canvas.setFillColor(SOFT)
-    canvas.drawString(MARGIN, PAGE_H - MARGIN + 6, "QRCAD · Project report")
+    canvas.drawString(MARGIN, PAGE_H - MARGIN + 6, RUNNING_HEAD)
     canvas.drawRightString(PAGE_W - MARGIN, PAGE_H - MARGIN + 6, COVER_DATE)
     canvas.setStrokeColor(LINE)
     canvas.setLineWidth(0.5)
@@ -361,7 +362,7 @@ class ReportDoc(SimpleDocTemplate):
 
 
 # ── BUILD ─────────────────────────────────────────────────────────────────────
-def build(md_path: Path, out_pdf: Path) -> Path:
+def build(md_path: Path, out_pdf: Path, with_toc: bool = True) -> Path:
     """Render the markdown report to a PDF and return the path written."""
     st = _styles()
     blocks = parse(md_path.read_text(encoding="utf-8"))
@@ -376,14 +377,15 @@ def build(md_path: Path, out_pdf: Path) -> Path:
     toc.dotsMinLevel = 0
 
     story = cover(abstract, st)
-    story += [Paragraph("Contents", st["h1"]), Spacer(1, 4), toc, PageBreak()]
+    if with_toc:                      # a contents page earns its place only in a long report
+        story += [Paragraph("Contents", st["h1"]), Spacer(1, 4), toc, PageBreak()]
     story += story_from(blocks, st)
 
     doc = ReportDoc(
         str(out_pdf), pagesize=A4,
         leftMargin=MARGIN, rightMargin=MARGIN, topMargin=MARGIN, bottomMargin=MARGIN,
         pageCompression=1,
-        title="QRCAD Project Report", author="Aarsh Jain",
+        title=f"{TITLE} - {SUBTITLE}", author="Aarsh Jain",
         subject=PROJECT_TAG, creator="scripts/make_report_pdf.py",
     )
     doc.multiBuild(story, onFirstPage=blank_page, onLaterPages=furniture)
@@ -394,11 +396,25 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--md", type=Path, default=MD_PATH, help="markdown source")
     ap.add_argument("--out", type=Path, default=OUT_PDF, help="PDF to write")
+    ap.add_argument("--title", help="cover title (default: %(default)s)", default=TITLE)
+    ap.add_argument("--subtitle", help="cover subtitle", default=SUBTITLE)
+    ap.add_argument("--tag", help="one-line project tag on the cover", default=PROJECT_TAG)
+    ap.add_argument("--date", help="cover and running-header date", default=COVER_DATE)
+    ap.add_argument("--ink", help="body text colour, e.g. #101828 for a darker read")
+    ap.add_argument("--no-toc", action="store_true", help="skip the contents page")
+    ap.add_argument("--head", help="running header (default: title . subtitle)")
     args = ap.parse_args()
+    # keep the default header for the unaltered cover, so the long report renders as before
+    head = args.head or (RUNNING_HEAD if args.title == TITLE and args.subtitle == SUBTITLE
+                         else f"{args.title} \u00b7 {args.subtitle}")
+    globals().update(TITLE=args.title, SUBTITLE=args.subtitle,
+                     PROJECT_TAG=args.tag, COVER_DATE=args.date, RUNNING_HEAD=head)
+    if args.ink:                      # darken body, headings and the softer greys with it
+        globals().update(INK=HexColor(args.ink), SOFT=HexColor(args.ink))
     if not args.md.exists():
         print(f"missing source: {args.md}")
         return 1
-    out = build(args.md, args.out)
+    out = build(args.md, args.out, with_toc=not args.no_toc)
     print(f"wrote {out} ({out.stat().st_size / 1024:.0f} KB)")
     return 0
 
@@ -424,4 +440,6 @@ if __name__ == "__main__":
 #
 # CHANGELOG:
 #   2026-12-06  Initial implementation
+#   2026-12-18  --title/--subtitle/--tag/--date, so a second document can reuse it
+#   2026-12-18  --ink and --no-toc, for a short, darker-set note
 # ==============================================================================

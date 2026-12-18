@@ -30,10 +30,20 @@ from __future__ import annotations
 from src.descriptors import REGISTRY
 
 # ── CONSTANTS ─────────────────────────────────────────────────────────────────
-FAST = ("dad", "t1", "d1", "crs_r", "paf")
+# Retired from the levels on 2026-12-18, measured by a drop-one ablation over both
+# benchmarks (scripts/eval_ablate.py). The classes stay in REGISTRY and keep their
+# config sections and tests, so either can be put back by deleting it from this tuple.
+#   curvature  1465 ms/mesh, 56 % of Maximum's cost; removing it moved same-part
+#              top-1 by 0.000 and raised PSB NN by 0.019 [+0.003, +0.035].
+#   t1         4 integers, cannot separate 1771 parts: top-1 0.149 alone, median
+#              rank 28; removing it raised PSB mAP by 0.023 [+0.018, +0.028].
+# Together: PSB NN +0.036, mAP +0.029, same-part -0.003 [-0.008, +0.000], i.e. unchanged.
+RETIRED = ("t1", "curvature")
+
+FAST = ("dad", "d1", "crs_r", "paf")
 BALANCED = FAST + ("phd", "d2", "triangle", "shps")
 HIGH = BALANCED + ("lbe", "mts", "d4")
-MAXIMUM = tuple(REGISTRY)
+MAXIMUM = tuple(n for n in REGISTRY if n not in RETIRED)
 
 LEVELS: dict[str, tuple[str, ...]] = {"fast": FAST, "balanced": BALANCED,
                                       "high": HIGH, "maximum": MAXIMUM}
@@ -77,7 +87,8 @@ def weights_for(level: str) -> dict[str, float]:
 
 if __name__ == "__main__":
     assert set(FAST) < set(BALANCED) < set(HIGH) < set(MAXIMUM) == set(WEIGHTS)
-    assert len(MAXIMUM) == 15 and sum(REGISTRY[n]().dim for n in MAXIMUM) == 781
+    assert len(MAXIMUM) == 13 and sum(REGISTRY[n]().dim for n in MAXIMUM) == 680
+    assert not set(RETIRED) & set(MAXIMUM) and set(RETIRED) < set(REGISTRY)
 
 # ==============================================================================
 # END OF FILE: levels.py
@@ -91,10 +102,12 @@ if __name__ == "__main__":
 #
 # KNOWN LIMITATIONS / TODO:
 #   - [ ] Weights are uniform, not fitted; replace with BLR's when it ships.
-#   - [ ] t1 retrieves poorly on its own (void top-1 0.149, median rank 28 of 1771)
-#         and curvature costs 1465 ms/mesh for top-1 0.936; both worth revisiting.
+#   - [ ] CRS-A is the most valuable block measured (PSB NN -0.039 without it) yet has a
+#         known fault on axisymmetric parts: fix it rather than retire it (BLR Phase 6).
 #
 # CHANGELOG:
 #   2026-11-27  Initial implementation
 #   2026-12-18  Uniform weights: the PDF prior measured worse on both benchmarks
+#   2026-12-18  Retired t1 and curvature from the levels (classes kept): both measured
+#               net-harmful, and curvature was 56 % of Maximum's extraction cost
 # ==============================================================================

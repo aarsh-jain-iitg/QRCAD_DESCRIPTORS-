@@ -5,6 +5,213 @@ it has on someone using the app. Older entries are never rewritten or removed.
 
 ---
 
+## 1.4.0 — 2026-12-18
+
+### Why this version was made
+
+Retrieval quality had never been measured against a benchmark with a real answer key. The only
+figure the project had was P@1 1.000 on a synthetic 7-class set we built ourselves, which proves
+nothing because the test is too easy. Two settings had therefore never been checked: the
+descriptor weights, taken unmeasured from the Keep/Weight PDF, and whether all 15 descriptors
+earn the time they cost.
+
+Both turned out to be wrong, and both were costing accuracy on every search the app has ever run.
+
+### What changed
+
+**Descriptor weights are uniform.** The PDF's prior was close to inverted: `t1` carried the
+second-highest weight (0.67) while retrieving at top-1 0.149 on its own, and `crs_r` and
+`triangle`, the two strongest single blocks, sat near the bottom. Equal weights beat the prior in
+13 of 16 level-by-fusion comparisons across two benchmarks; the three exceptions lost by 0.003,
+inside the bootstrap confidence interval. Equal weighting is a fixed prior, not a fit, so nothing
+was tuned on class labels.
+
+**`t1` and `curvature` are retired from the four levels.** A drop-one ablation over all 15 blocks,
+scored on both benchmarks:
+
+- **`curvature`** cost 1465 ms a mesh - 56 % of Maximum's entire extraction time - and removing it
+  moved same-part top-1 by exactly 0.000 while raising PSB category NN by 0.019 [+0.003, +0.035].
+- **`t1`** is four integers (bodies, genus, cavities, boundary loops), which cannot separate 1771
+  parts: top-1 0.149 alone, median rank 28. Removing it raised PSB mAP by 0.023 [+0.018, +0.028].
+- **Together**: PSB NN +0.036, mAP +0.029, same-part top-1 -0.003 [-0.008, +0.000], i.e. unchanged.
+
+The two descriptor classes, their config sections and their tests are **kept**: they stay in
+`REGISTRY` and are excluded by a single `RETIRED` tuple, so either can be restored by deleting a
+name from it. This independently matches the BLR Phase 5 finding that DAD, PAF, curvature and T1
+are too unreliable under same-design perturbation to carry weight.
+
+**Rank fusion was deliberately not adopted.** It wins clearly on PSB categories (NN 0.624) but
+loses to weighted z-score on the same-part task once weights are uniform (0.982 against 0.992): it
+was largely compensating for the bad weights, and near-duplicate retrieval needs the similarity
+magnitudes it discards. It would also render as a ~2 % match in the UI.
+
+*Files: `01_code/src/levels.py` (weights, `RETIRED`, level tuples);
+`01_code/tests/test_infrastructure.py` (`test_levels_are_additive` now counts descriptors instead
+of hardcoding 5/4/9); new harnesses `scripts/eval_psb.py`, `scripts/eval_void.py`,
+`scripts/eval_ablate.py`; report `DOCS/PRECISION_CALIBRATION.md` and its rendered PDF.*
+
+### What it means in use
+
+- **Searches get better at every level.** Finding the part an edited part came from, out of 1771
+  candidates:
+
+| Level | 1.3.0 | 1.4.0 |
+|---|---|---|
+| Fast | 0.799 | 0.907 |
+| Balanced | 0.920 | 0.961 |
+| High | 0.964 | 0.969 |
+| Maximum | 0.974 | 0.990 |
+
+- **Maximum is 2.28x faster**: 5798 ms a part to 2541 ms, a 56 % cut. On a 16 627-file folder a
+  full Maximum build drops from roughly 27 hours to 12. Fast, Balanced and High gain accuracy but
+  almost no speed, because `curvature` was only ever in Maximum and `t1` cost 5 ms.
+- **Existing databases ask to be rebuilt once.** They report "Built with older settings: build
+  again" on the Database page. The rebuild is an index re-fit of a few seconds: **nothing is
+  re-measured**, because weights and level membership are not part of the cache key. Cached `t1`
+  and `curvature` vectors are pruned on the next save.
+- **The match percentage is unchanged** - still a cosine, so a close hit still reads around 96 %.
+- **The fused vector is smaller**: 781 numbers to 680.
+
+### Verified
+
+- 108 tests pass (92 engine tests, plus the 17-test infrastructure file re-run after its fix).
+- The shipped query path reproduces the benchmark exactly: void-set top-1 0.990, recall@5 1.000,
+  median rank 1, on a 7.1 s index re-fit with 0 vectors recomputed.
+- Against published results on the Princeton base test split, CADFinder now scores NN 0.556 and
+  DCG 0.576 at Maximum, against spherical harmonics at 0.556 / 0.584 and the view-based Light
+  Field Descriptor at 0.657 / 0.643 - established-method territory, from 0.478 before.
+- Measurement limits are stated in `DOCS/PRECISION_CALIBRATION.md`: the Princeton set is everyday
+  objects rather than CAD, hidden voids leave Maximum near a 0.99 ceiling on the CAD set, z-score
+  statistics are fitted transductively as the app fits them, and drop-one ablation cannot detect a
+  jointly redundant group - cutting four blocks instead of two erases the gain entirely.
+
+---
+
+## 1.3.0 — 2026-12-16
+
+### Why this version was made
+
+The app had one look: light paper, fixed colours. No way to switch, and the only colours used
+were the ones already in `index.html`'s `:root` block.
+
+### What changed
+
+**A Paper / Navy theme switch, built from the Parikalp logo's own two colour schemes.**
+Paper (the existing look: navy ink on cream) and Navy (the logo's own dark variant: cream ink on
+navy) are the same brand palette, just which colour is page and which is ink. A toggle in the
+sidebar switches between them, remembers the choice (`localStorage`), and defaults to the system's
+light/dark preference on first run. The toggle, and the switch itself, carries no personal data.
+
+- **The logo switches with it.** The sidebar and Contact-page logo swap between `logo.png` and
+  `logo_light.png` - the two files the Parikalp mark already ships in - not a filter or recolour.
+- **The 3-D viewer's edge lines track the theme.** They read the page's ink colour at load and
+  on switch, instead of a fixed navy that would vanish against a dark background.
+- **Every colour in the page is now a token.** The handful of colours that were hardcoded inline
+  (button hover states, the selected level card, the input background, table row tints, the
+  floating Reset/Edges buttons over the 3-D viewer) are now CSS variables with a light and a dark
+  value, so nothing was left stuck in the old palette when the page went dark.
+- **The dark theme's accent is a muted blue, not the logo's cream inverted outright.** A first pass
+  used pure cream for buttons and the selected-database badge, which read as a glaring white patch
+  on a dark page; it is `#3D6FB6`, a brand-blue in the same family as the light theme's focus ring,
+  instead.
+*Files: `02_ui/static/index.html`, `02_ui/static/app.js`; `logo_light.png` copied into
+`02_ui/static/` alongside `logo.png` so the compiled exe ships both.*
+
+### What it means in use
+
+- **Switch is in the sidebar**, bottom-left, above the install/support links. One click, no restart.
+- **Nothing to configure.** The app opens in whichever theme you left it in; a fresh install
+  follows Windows' own light/dark setting.
+- **No functional change.** Same engine, same descriptors, same results - this version only changes
+  how the page looks.
+
+### Verified
+
+- 92 tests pass (no source under `01_code/` touched).
+- Toggled through Home, Databases, Search (3-D viewer, drop zone), Batch search, History, the
+  descriptor guide and Contact & support in both themes; logo, selected-level highlight, and the
+  3-D viewer's floating buttons all confirmed to repaint correctly.
+
+---
+
+## 1.2.0 — 2026-12-14
+
+### Why this version was made
+
+Two things that were fine for a build sent to one acquaintance and wrong for software handed to
+customers. **The app had the wrong name**: QRCAD comes from the research repository it grew out of
+and says nothing about what it does, and it collided with an unrelated Electron app of the same
+name. It is **CADFinder** from this version on. And the Contact & support page carried one person's private contact details: a photograph, a mobile
+number and three personal email addresses, two of them Gmail accounts. That is fine for a build
+sent to one acquaintance and wrong for software handed to customers - a support request should
+reach the company, not an individual's phone, and the details outlive whoever happens to answer
+them today. The same block was printed on the last page of the install guide PDF.
+
+### What changed
+
+**1. QRCAD is now CADFinder.**
+The window title, the sidebar, the Start-menu entry, the executable, the installer, the log files,
+the `CADFINDER_HOME` environment variable and the data folder all carry the new name - 126
+occurrences across the app, the installer and the docs. Three kinds of "QRCAD" were deliberately
+left alone: the research PDFs in `DOCS/`, the released `QRCAD_Setup_1.1.0.exe` and
+`QRCAD_v1.0.0.zip`, and the historical notes in this file and the README, which describe versions
+that really were called QRCAD.
+
+The installer's **AppId is unchanged**, so this installs over a QRCAD 1.0.0 or 1.1.0 install
+rather than sitting beside it, and the Add/Remove entry simply becomes CADFinder.
+
+**2. Existing caches and history survive the rename.**
+On first run the app renames `%LOCALAPPDATA%\QRCAD` to `%LOCALAPPDATA%\CADFinder`, so every
+database already built stays built - no rebuild, nothing recomputed. It only does this when the
+new folder does not exist, so it never overwrites data that is already there.
+*File: `02_ui/server.py`.*
+
+**3. The support details are the company's.**
+The contact card now reads *Parikalp Solutions Pvt Ltd*, with **support@parikalp.com** and
+parikalp.com. The photograph, the name and title, the phone number and all three personal email
+addresses are gone; the Parikalp mark stands where the photograph was.
+*Files: `02_ui/static/index.html`, `03_exe/make_guide.py`.*
+
+**4. The photographs no longer ship.**
+`02_ui/static/aarsh.jpg` and `03_exe/guide_assets/aarsh.png` were deleted from the repository, so
+they are not inside the exe or the installer. Nuitka bundles `static/` wholesale, so leaving the
+file in place would have shipped it whatever the page showed.
+
+**5. The version is written in one place.**
+`build.ps1` takes an `-AppVersion` parameter (default 1.2.0), passes it to Nuitka's version
+resource and on to `make_installer.ps1`. Before this, the installer script kept its own default
+and silently ignored a version bump made in `build.ps1`.
+*Files: `03_exe/build.ps1`, `03_exe/make_installer.ps1`, `03_exe/installer.iss`.*
+
+**6. `tests/test_corrupt_files.py` is a real test.**
+It shipped in 1.1.0 as a standalone script with hardcoded absolute paths; pytest collected zero
+tests from it while the file name claimed otherwise. Rewritten on the shared fixtures as three
+tests that run in the suite.
+
+### What it means in use
+
+- **The app you launch is called CADFinder.** Same engine, same descriptors, same results.
+- **Nothing you have built is lost.** The ABC database of 22,322 parts carried over on this machine
+  without recomputing a single vector.
+- **Support goes to support@parikalp.com.** One address, owned by the company, that can be
+  forwarded or reassigned without shipping a new build.
+- **No personal data leaves with the app.** Nothing in the installer identifies an individual.
+- **Caches built with 1.0.0 or 1.1.0 are still valid.** No descriptor changed.
+- **Existing installs are not upgraded in place by this build** - it installs over 1.1.0 under the
+  same AppId, so the Start-menu entry and uninstaller simply become 1.2.0.
+
+### Verified
+
+- 92 tests pass, 3 of them the rewritten corrupt-file tests that 1.1.0 was not actually running.
+- Contact page checked in the running app: company name, support@parikalp.com, parikalp.com, and
+  nothing else.
+- `grep` over `02_ui/` and `03_exe/make_guide.py` finds no phone number, personal address or
+  photograph reference.
+- Renamed app run from source: title, sidebar and copy all read CADFinder, and the migrated ABC
+  database (22,322 of 22,340 parts, Fast level) is listed and active with no rebuild.
+
+---
+
 ## 1.1.0 — 2026-12-06
 
 ### Why this version was made
