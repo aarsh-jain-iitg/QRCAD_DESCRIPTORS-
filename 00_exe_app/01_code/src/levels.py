@@ -39,11 +39,13 @@ LEVELS: dict[str, tuple[str, ...]] = {"fast": FAST, "balanced": BALANCED,
                                       "high": HIGH, "maximum": MAXIMUM}
 
 # Keep/Weight PDF section 6. Stop-gap prior: retire when the BLR re-ranker ships.
-WEIGHTS: dict[str, float] = {
-    "lbe": 1.00, "t1": 0.67, "mts": 0.60, "phd": 0.49, "shps": 0.43, "d4": 0.40,
-    "crs_r": 0.35, "triangle": 0.33, "d1": 0.30, "crs_a": 0.27, "ncf": 0.26,
-    "d2": 0.25, "curvature": 0.25, "paf": 0.20, "dad": 0.10,
-}
+# Uniform: measured 2026-12-18 to beat the PDF prior in 13 of 16 comparisons over
+# two benchmarks (PSB categories, hidden-void same-part), with no loss above noise.
+# Biggest gain at fast (void top-1 0.799 -> 0.892); at maximum 0.974 -> 0.992.
+# The PDF prior, kept for the BLR re-ranker to compare against:
+#   lbe 1.00, t1 .67, mts .60, phd .49, shps .43, d4 .40, crs_r .35, triangle .33,
+#   d1 .30, crs_a .27, ncf .26, d2 .25, curvature .25, paf .20, dad .10
+WEIGHTS: dict[str, float] = {n: 1.0 for n in MAXIMUM}
 
 # Mean extraction cost per part [ms, 1 core], measured 2026-11-27 on dataset/small_set
 # (713 real parts, 13 workers). PREPROCESS_MS = load + weld + repair + sampling, paid once per file:
@@ -88,8 +90,11 @@ if __name__ == "__main__":
 #   cfg = replace(cfg, enabled=descriptors_for("fast"), weights=weights_for("fast"))
 #
 # KNOWN LIMITATIONS / TODO:
-#   - [ ] Weights are the PDF prior, not fitted; replace with BLR's when it ships.
+#   - [ ] Weights are uniform, not fitted; replace with BLR's when it ships.
+#   - [ ] t1 retrieves poorly on its own (void top-1 0.149, median rank 28 of 1771)
+#         and curvature costs 1465 ms/mesh for top-1 0.936; both worth revisiting.
 #
 # CHANGELOG:
 #   2026-11-27  Initial implementation
+#   2026-12-18  Uniform weights: the PDF prior measured worse on both benchmarks
 # ==============================================================================

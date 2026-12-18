@@ -119,6 +119,7 @@ The cache is saved every 200 files, and a stopped build resumes where it left of
 ## Changelog
 | Date | Change |
 |---|---|
+| 2026-12-18 | Descriptor weights are **uniform**: the PDF prior measured worse on both benchmarks (void same-part top-1 0.974 -> 0.992 at Maximum, 0.799 -> 0.892 at Fast; PSB category NN 0.486 -> 0.520). Existing databases report "Built with older settings" and need one index re-fit per level, with no re-extraction (weights are not in the cache key) |
 | 2026-12-07 | **1.1.0**: worker pool sized from free memory (fixes `MemoryError` on an 18k-file build); corrupt STLs rejected during discovery; honest progress label; `VERSIONS.md`; `--low-memory --jobs=6` so the build survives a 16 GB machine |
 | 2026-11-27 | Install guide PDF; app icon is the full logo; publisher is Parikalp Solutions Pvt Ltd; PIL and lxml dropped from the build |
 | 2026-11-27 | Inno Setup installer: Start menu, desktop shortcut, uninstaller, per-user or all-users. Installs as plain "QRCAD" (the old 2.0.0 was uninstalled to free the name) |
