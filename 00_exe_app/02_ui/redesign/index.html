@@ -4,11 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CADFinder</title>
+<script src="/api/theme.js"></script>
 <script>
 // Applied before first paint, so the page never flashes the wrong theme while app.js loads.
-// Same key and values as the current app, so the choice carries over.
 (function () {
-  var t = localStorage.getItem("cadfinder-theme") ||
+  var t = window.SAVED_THEME ||
           (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "paper");
   if (t === "dark") document.documentElement.dataset.theme = "dark";
 })();

@@ -559,6 +559,15 @@ def test_results_that_point_to_the_old_folder_are_not_called_ready(srv, lib, bui
     assert "(0 newly processed" in srv.JOB["message"] and check(srv, built, "fast")["state"] == "ready"
 
 
+def test_theme_survives_a_restart(srv):
+    c = srv.app.test_client()
+    assert c.post("/api/theme", json={"theme": "pink"}).status_code == 400
+    assert c.post("/api/theme", json={"theme": "dark"}).json == {"ok": True}
+    srv.STATE["theme"] = None                    # a new launch starts from the defaults, then reads state.json
+    srv.load_app_state()
+    assert c.get("/api/theme.js").text == 'window.SAVED_THEME = "dark";'
+
+
 def test_reveal_only_inside_a_library(srv, lib, built, monkeypatch):
     calls = []
     monkeypatch.setattr(srv.subprocess, "Popen", lambda args, **k: calls.append(args))

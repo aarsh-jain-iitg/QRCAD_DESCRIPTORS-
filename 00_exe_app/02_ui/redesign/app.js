@@ -663,7 +663,7 @@ $('list').addEventListener('keydown', e => {
 // ---------- everything a button can do
 const takeBatch = files => { BATCH = files; go('batch'); };
 const ACTS = {
-  go, theme: t => { localStorage.setItem('cadfinder-theme', t); setTheme(t); paint(document); },
+  go, theme: t => { setTheme(t); paint(document); return api('/api/theme', {json: {theme: t}}); },
   openLib: async id => { await select(id); RES = NOTE = HELD = QFILE = null; go('search'); },
   searchAnyway: id => { HUSH[id] = changes(id); return ACTS.openLib(id); },
   update: id => startBuild(id, wanted(findDb(id))),

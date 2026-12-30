@@ -121,7 +121,8 @@ JOB: dict = {"state": "idle", "kind": None, "db": None, "level": None, "done": 0
              "files": 0, "message": "",   # total = files needing work; files = all STLs in the folder
              "pass": None, "ready": [], "queue": [], "code": None, "rebuild": False}
 QUEUE: list[dict] = []             # {"db": id, "level": str, "rebuild": bool}, first in line first
-STATE: dict = {"databases": [], "active": None, "recent": [], "last_batch": None, "tour_done": False}
+STATE: dict = {"databases": [], "active": None, "recent": [], "last_batch": None, "tour_done": False,
+               "theme": None}                      # None = follow Windows
 HISTORY: list[dict] = []
 WINDOW = None                      # set by desktop.py: the pywebview window (native folder dialog)
 
@@ -595,6 +596,26 @@ def status():
                    n_databases=len(STATE["databases"]), tour_done=STATE.get("tour_done", False))
 
 
+@app.get("/api/theme.js")
+def theme_script():
+    """The saved theme as a script, so the page can apply it before its first paint."""
+    # kept here, not in the browser: the desktop window gets a new port, so an empty localStorage, every launch
+    reply = app.response_class(f"window.SAVED_THEME = {json.dumps(STATE.get('theme'))};", mimetype="text/javascript")
+    reply.headers["Cache-Control"] = "no-store"
+    return reply
+
+
+@app.post("/api/theme")
+def set_theme():
+    theme = (request.get_json(silent=True) or {}).get("theme")
+    if theme not in ("dark", "paper"):
+        return jsonify(error=f"Unknown theme {theme!r}"), 400
+    with LOCK:
+        STATE["theme"] = theme
+        save_state()
+    return jsonify(ok=True)
+
+
 @app.post("/api/tour_done")
 def tour_done():
     """Remember that the first-run guide was finished or skipped."""
@@ -1036,5 +1057,6 @@ if __name__ == "__main__":
 #               saving (a drive that drops and returns while the folder is being listed can
 #               still cost measurements), unreadable files are tried again, relink asks when
 #               under half the parts are there, old index versions and old paths are reported,
-#               rebuild flag on the job, batches over 1,000 files
+#               rebuild flag on the job, batches over 1,000 files, file names with a comma in reveal,
+#               Light / Dark kept in state.json
 # ==============================================================================
