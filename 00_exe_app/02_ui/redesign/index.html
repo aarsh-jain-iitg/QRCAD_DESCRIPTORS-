@@ -1,0 +1,362 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CADFinder</title>
+<script>
+// Applied before first paint, so the page never flashes the wrong theme while app.js loads.
+// Same key and values as the current app, so the choice carries over.
+(function () {
+  var t = localStorage.getItem("cadfinder-theme") ||
+          (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "paper");
+  if (t === "dark") document.documentElement.dataset.theme = "dark";
+})();
+</script>
+<link rel="icon" href="/icon.ico">
+<script type="importmap">{"imports": {"three": "/vendor/three.module.js"}}</script>
+<style>
+/* Colours are the Figma variables: Ivory, and Midnight for dark. */
+:root {
+  color-scheme: light;
+  --bg: #f4f1e8;  --panel: #fffdf8;  --wash: #eae5d9;  --line: #d3ccbb;
+  --soft: #4d5c71;  --ink: #11253f;  --main: #11253f;  --on-main: #fffdf8;
+  --spot: #d9692a;  --spot-bg: #f9e3d3;  --spot-text: #9e3f0c;  --good: #2f6b4a;
+  --tone0: #fffdf8;  --tone1: #eceae4;  --tone2: #ddddda;  --tone3: #c9cdd0;  --part-line: #11253f;
+  --ease: cubic-bezier(.2, .8, .2, 1);
+  --head: Bahnschrift, "Segoe UI", sans-serif;
+  --body: "Segoe UI", system-ui, sans-serif;
+}
+[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #061a33;  --panel: #0c2442;  --wash: #16335a;  --line: #2f4c70;
+  --soft: #a3b3c6;  --ink: #f5f2ec;  --main: #f0e6d2;  --on-main: #061a33;
+  --spot: #e0702c;  --spot-bg: #3a2418;  --spot-text: #ffa878;  --good: #84c8a0;
+  --tone0: #34557f;  --tone1: #294870;  --tone2: #1f3b60;  --tone3: #173050;  --part-line: #f5f2ec;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body { margin: 0; height: 100%; }
+body { display: flex; flex-direction: column; min-width: 980px; background: var(--bg); color: var(--ink); font: 14px/1.5 var(--body); }
+button, input, select { font: inherit; color: inherit; }
+h1, h2, h3, .head { font-family: var(--head); font-stretch: 87.5%; margin: 0; color: var(--ink); }
+h1 { font-size: 44px; line-height: 48px; font-weight: 500; }
+h1:focus { outline: none; }
+h2 { font-size: 30px; line-height: 34px; font-weight: 500; }
+h3, .head { font-size: 18px; line-height: 24px; font-weight: 600; }
+p { margin: 0; }
+.soft { color: var(--soft); }
+.small { font-size: 12px; line-height: 17px; }
+.good { color: var(--good); }
+.bad { color: var(--spot-text); }
+.cut { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+.break { overflow-wrap: anywhere; }
+.grow { flex: 1; min-width: 0; }
+.row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; border-radius: 4px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 43px; padding: 10px 18px;
+  border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--ink); font-weight: 600;
+  text-decoration: none; cursor: pointer; transition: background .18s var(--ease), border-color .18s var(--ease); }
+.btn:hover { border-color: var(--soft); }
+.btn.main { background: var(--main); border-color: var(--main); color: var(--on-main); }
+.btn.main:hover { background: color-mix(in srgb, var(--main) 88%, var(--bg)); }
+.btn:disabled { opacity: .5; cursor: default; }
+.link { padding: 0; border: 0; background: none; color: var(--spot-text); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; text-align: left; }
+.link.quiet { color: var(--soft); text-decoration: none; }
+.link.quiet:hover { color: var(--ink); text-decoration: underline; }
+input[type=text], input[type=number], select { height: 43px; padding: 0 14px; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); color: var(--ink); }
+input[type=text] { border-color: var(--soft); }
+
+/* top bar */
+.bar { flex: none; display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; height: 64px; padding: 0 20px;
+  background: var(--panel); border-bottom: 1px solid var(--line); }
+.brand { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.brand .head { color: var(--ink); text-decoration: none; display: flex; align-items: center; gap: 12px; }
+/* the tree of the logo, on the logo's own navy in both themes */
+.mark { flex: none; width: 36px; height: 36px; border-radius: 8px; background: #11253f url(/logo_light.png) 50% 2px / 41px auto no-repeat; }
+.libbox { display: flex; gap: 8px; min-width: 0; max-width: 260px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 4px; color: var(--soft); text-decoration: none; }
+.libbox b { color: var(--ink); font-weight: 600; }
+.libbox span { flex: none; }
+.libbox:hover { border-color: var(--soft); }
+.tabs { display: flex; gap: 4px; height: 64px; }
+.tabs a { display: flex; align-items: center; padding: 0 16px; color: var(--ink); text-decoration: none; border-bottom: 3px solid transparent; border-top: 3px solid transparent; }
+.tabs a[aria-current=page] { border-bottom-color: var(--spot); }
+.tabs a:hover:not([aria-current]) { border-bottom-color: var(--line); }
+.right { display: flex; align-items: center; justify-content: flex-end; gap: 18px; }
+.right > a { color: var(--soft); text-decoration: none; }
+.right > a:hover, .right > a[aria-current=page] { color: var(--ink); text-decoration: underline; text-underline-offset: 4px; }
+.theme { display: flex; padding: 3px; border-radius: 20px; background: var(--wash); }
+.theme button { border: 0; border-radius: 16px; padding: 5px 12px; font-size: 12px; line-height: 17px; background: none; color: var(--soft); cursor: pointer; }
+.theme button[aria-pressed=true] { background: var(--panel); color: var(--ink); }
+
+main { flex: 1; min-height: 0; position: relative; }
+.page { display: none; height: 100%; overflow: auto; }
+.page.on { display: block; }
+.wide { max-width: 1440px; margin: 0 auto; padding: 48px 60px 60px; }
+.wide > h1 + p { margin-top: 10px; }
+
+/* one message card, used for every problem */
+.notice { padding: 18px 20px 20px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); display: flex; gap: 20px; align-items: flex-start; }
+.notice p { margin: 6px 0 14px; color: var(--soft); overflow-wrap: anywhere; }
+.notice p:last-child { margin-bottom: 0; }
+.notice h3 { overflow-wrap: anywhere; }
+.notice .pic { flex: none; width: 90px; height: 90px; }
+.notice > div { min-width: 0; flex: 1; }
+
+/* drawings of parts; a plain outline stands in until the drawing is ready */
+.pic { display: block; position: relative; }
+.pic img, .pic svg { width: 100%; height: 100%; object-fit: contain; display: block; }
+.pic svg { stroke: var(--line); fill: none; stroke-width: 1; }
+
+/* libraries */
+.cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 30px; margin-top: 30px; }
+.lib { position: relative; display: flex; flex-direction: column; min-height: 510px; padding: 20px 28px 18px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); transition: border-color .18s var(--ease); }
+.lib:hover { border-color: var(--soft); }
+.lib.over, .add.over, .drop.over { border-color: var(--spot); background: var(--spot-bg); }
+.lib .pic { flex: 1 1 0; min-height: 120px; max-height: 330px; margin-bottom: 10px; }
+.lib .pic > * { position: absolute; inset: 0; }
+.lib .name { display: flex; align-items: baseline; gap: 12px; }
+.lib .open { display: block; width: 100%; padding: 0 0 2px; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+.lib .open::after { content: ""; position: absolute; inset: 0; border-radius: 6px; }
+.lib .open:focus-visible { outline: none; }
+.lib:has(.open:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.lib .name h2 { flex: 1; min-width: 0; }
+.lib .link, .lib .btn { position: relative; z-index: 1; }
+.lib .state .link { text-decoration: none; }
+.lib .state .link:hover { text-decoration: underline; }
+.lib .notice { margin-top: 14px; padding: 14px 0 0; border: 0; border-top: 1px solid var(--line); border-radius: 0; }
+.lib .notice .btn { min-height: 38px; padding: 7px 14px; }
+.lib .foot { display: flex; justify-content: space-between; gap: 12px; margin-top: 14px; }
+.steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 18px; }
+.steps i { display: block; height: 6px; margin-bottom: 6px; border-radius: 3px; background: var(--wash); }
+.steps .has i { background: var(--main); }
+.steps span:not(.has) { color: var(--soft); }
+.add { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; min-height: 510px; padding: 20px 60px; border: 1px dashed var(--soft); border-radius: 6px; text-align: center; }
+
+/* add a library */
+.folder { display: flex; gap: 10px; margin: 8px 0 10px; max-width: 774px; }
+.levels { border: 0; margin: 28px 0 0; padding: 0; min-width: 0; }
+.levels legend { padding: 0; }
+.lvhead, .lv { display: grid; grid-template-columns: 18px 250fr 220px 390fr 130px 120px; gap: 20px; align-items: center; padding: 0 22px; }
+.lvhead { margin: 18px 0 8px; border: 1px solid transparent; }
+.lv { position: relative; min-height: 72px; margin-bottom: 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); cursor: pointer; }
+.lv:hover { border-color: var(--soft); }
+.lv:has(:checked) { border-color: var(--spot); box-shadow: inset 0 0 0 1px var(--spot); }
+.lv:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 2px; }
+.lv input { appearance: none; width: 18px; height: 18px; margin: 0; border: 1.5px solid var(--soft); border-radius: 50%; background: var(--panel); outline: none; }
+.lv input:checked { border: 6px solid var(--spot); }
+.dots { display: flex; gap: 4px; }
+.dots i { width: 12px; height: 16px; border-radius: 2px; background: var(--wash); }
+.dots i.has { background: var(--main); }
+
+/* building */
+.build { display: grid; grid-template-columns: 4fr 5fr; min-height: 100%; }
+.build .left { padding: 40px 60px; background: var(--panel); display: flex; flex-direction: column; min-width: 0; }
+#bPic { flex: 1; display: grid; align-items: center; padding: 0 20px; min-height: 240px; }
+.build .left .pic { height: 100%; max-height: 440px; }
+.build .left .pic > * { position: absolute; inset: 0; }
+.build .side { padding: 66px 72px 40px; max-width: 784px; min-width: 0; }
+.track { height: 10px; margin: 10px 0 24px; border-radius: 5px; background: var(--wash); overflow: hidden; }
+.track i { display: block; height: 100%; width: 0; border-radius: 5px; background: var(--spot); transition: width .6s var(--ease); }
+.ready .track i { background: var(--main); }
+.lvrow { display: flex; justify-content: space-between; gap: 12px; }
+.waiting .head { color: var(--soft); }
+.build .notice { margin-top: 20px; }
+
+/* search: before there is a result */
+.start { max-width: 760px; margin: 0 auto; padding: 48px 30px; }
+.drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; min-height: 260px; margin: 26px 0 20px; padding: 24px; border: 1px dashed var(--soft); border-radius: 6px; text-align: center; transition: background .18s var(--ease), border-color .18s var(--ease); }
+.start .notice { margin-top: 24px; }
+.field { display: flex; align-items: center; gap: 10px; color: var(--soft); }
+
+/* search: results */
+.work { display: grid; grid-template-columns: clamp(248px, 21.7vw, 340px) minmax(0, 1fr) clamp(284px, 25.6vw, 400px); height: 100%; }
+.list { padding: 20px 20px 24px; background: var(--panel); border-right: 1px solid var(--line); overflow: auto; }
+.mine { display: flex; gap: 14px; align-items: center; padding: 12px; border-radius: 6px; background: var(--spot-bg); }
+.mine .pic { flex: none; width: 64px; height: 64px; }
+.list h3 { margin: 8px 0; }
+.hit { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 60px; margin-bottom: 8px; padding: 4px 8px 4px 10px; border: 0; border-left: 3px solid transparent; border-radius: 4px; background: none; text-align: left; cursor: pointer; }
+.hit:hover { background: color-mix(in srgb, var(--wash) 45%, transparent); }
+.hit[aria-selected=true] { background: var(--wash); border-left-color: var(--spot); }
+.hit[aria-selected=true] .nm { font-weight: 600; }
+.hit:focus-visible { outline-offset: -2px; }
+.hit .pic { flex: none; width: 52px; height: 52px; }
+.hit .tx { flex: 1; min-width: 0; }
+.hit .tx > * { display: block; }
+.stage { position: relative; display: flex; flex-direction: column; min-width: 0; min-height: 0; overflow: hidden; }
+.halves { position: relative; flex: 1; min-height: 0; display: grid; grid-template-rows: 1fr 1fr; }
+.half { position: relative; min-height: 0; margin: 0 28px; }
+.half + .half { border-top: 1px solid var(--line); }
+.cap { position: absolute; z-index: 1; left: 0; top: 24px; max-width: 34%; pointer-events: none; }
+.cap > * { display: block; pointer-events: auto; }
+.pane { position: absolute; inset: 0; }
+.pane canvas { display: block; }
+.flat .pane, .flat .cap { visibility: hidden; }
+.wait { position: absolute; left: 0; bottom: 12px; }
+.sheet { position: absolute; inset: 0 28px; }
+.tools { flex: none; display: flex; align-items: center; gap: 16px; flex-wrap: wrap; padding: 12px 28px 22px; }
+.switch { display: flex; border: 1px solid var(--line); border-radius: 4px; background: var(--panel); overflow: hidden; }
+.switch button { padding: 9px 14px; border: 0; background: none; cursor: pointer; }
+.switch button[aria-pressed=true] { background: var(--main); color: var(--on-main); }
+.switch button:focus-visible { outline-offset: -3px; }
+.switch button[aria-pressed=true]:focus-visible { outline-color: var(--on-main); }
+.why { padding: 28px 28px 28px; background: var(--panel); border-left: 1px solid var(--line); overflow: auto; }
+.why h2 { margin-bottom: 12px; overflow-wrap: anywhere; }
+.why h3 { margin: 12px 0 12px; }
+.why .notice { margin-bottom: 14px; padding: 14px 16px 16px; }
+.sizebox { padding: 10px 14px; border-radius: 4px; background: var(--wash); }
+.sizebox b { display: block; font-weight: 600; }
+.meas { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 41px; padding: 0; border: 0; border-bottom: 1px solid var(--line); background: none; text-align: left; cursor: pointer; }
+.meas:hover .nm { text-decoration: underline; text-underline-offset: 3px; }
+.meas .nm { flex: 1; min-width: 0; }
+.meas .bit { flex: none; width: 84px; height: 6px; border-radius: 3px; background: var(--wash); overflow: hidden; }
+.meas .bit i { display: block; height: 100%; min-width: 2px; border-radius: 3px; background: var(--main); }
+.meas.far .bit i { background: var(--soft); }
+.meas .head { flex: none; width: 42px; text-align: right; }
+.why .acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+.why .acts .btn, .why .notice .btn { min-height: 41px; padding: 9px 15px; }
+.sizes { width: 100%; border-collapse: collapse; margin: 10px 0 14px; }
+.sizes th { padding: 6px 0; font-size: 12px; font-weight: 400; color: var(--soft); text-align: right; border-bottom: 1px solid var(--soft); }
+.sizes td { padding: 9px 0; text-align: right; border-bottom: 1px solid var(--line); }
+.sizes tr > :first-child { text-align: left; }
+.sizes tbody th { font-size: 14px; color: var(--ink); border-bottom: 1px solid var(--line); }
+
+/* shared with extras.js */
+.card { padding: 20px 24px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); }
+.muted { color: var(--soft); }
+.table { width: 100%; border-collapse: collapse; }
+.table th { padding: 8px 10px 8px 0; font-size: 12px; font-weight: 400; text-align: left; color: var(--soft); border-bottom: 1px solid var(--soft); }
+.table td { padding: 10px 10px 10px 0; vertical-align: top; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+
+.dialog { width: min(620px, 90vw); max-height: 80vh; padding: 24px 28px; border: 1px solid var(--line); border-radius: 6px; background: var(--panel); color: var(--ink); }
+.dialog::backdrop { background: rgb(6 26 51 / .45); }
+.dialog ul { margin: 14px 0 18px; padding: 0; list-style: none; }
+.dialog li { padding: 8px 0; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+.dialog input[type=text] { width: 100%; margin: 8px 0 16px; }
+
+.toast { position: fixed; z-index: 9; left: 50%; bottom: 24px; max-width: 80vw; padding: 10px 18px; border-radius: 4px; background: var(--main); color: var(--on-main); opacity: 0; transform: translate(-50%, 10px); transition: opacity .2s var(--ease), transform .2s var(--ease); pointer-events: none; }
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+@media (max-width: 1240px) {
+  .wide { padding: 32px 36px 40px; }
+  h1 { font-size: 36px; line-height: 42px; }
+  .cards { gap: 20px; }
+  .lib { padding: 16px 20px; min-height: 430px; } .add { padding: 20px; min-height: 430px; }
+  .lvhead, .lv { grid-template-columns: 18px 100px 204px 1fr 96px 90px; gap: 14px; padding: 0 16px; }
+  .lv { min-height: 58px; }
+  .build .left { padding: 32px 30px; } .build .side { padding: 40px 36px; }
+  .why { padding: 20px 18px; } .why h2 { font-size: 25px; line-height: 29px; }
+  .list { padding: 14px 12px 20px; } .hit { padding-left: 6px; gap: 8px; }
+  .half { margin: 0 18px; } .tools { padding: 10px 18px 14px; gap: 10px; } .sheet { inset: 0 4px; }
+  .tools { flex-wrap: nowrap; } #sheetNote { min-width: 0; }
+}
+@media (max-height: 760px) { .wide { padding-top: 26px; } .lib, .add { min-height: 430px; } .cap { top: 14px; } .start { padding-top: 26px; } .drop { min-height: 190px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+@media print { .bar, .noprint, .toast { display: none !important; } body, main, .page { display: block; height: auto; overflow: visible; } .page:not(.on) { display: none; } }
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand">
+    <a class="head" href="#libraries"><span class="mark" aria-hidden="true"></span>CADFinder</a>
+    <a class="libbox" id="libBox" href="#libraries" hidden><b class="cut"></b><span></span></a>
+  </div>
+  <nav class="tabs" aria-label="Main">
+    <a href="#search" data-nav="search">Search</a>
+    <a href="#libraries" data-nav="libraries">Libraries</a>
+    <a href="#history" data-nav="history">History</a>
+  </nav>
+  <div class="right">
+    <a href="#help" data-nav="help">Help</a>
+    <div class="theme" role="group" aria-label="Colours">
+      <button type="button" data-act="theme" data-arg="paper">Light</button><button type="button" data-act="theme" data-arg="dark">Dark</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section class="page" id="p-libraries" aria-label="Libraries"><div class="wide">
+    <h1 tabindex="-1">Which library are you searching?</h1>
+    <p class="soft" id="libSub">Open one, or drop a part straight onto it.</p>
+    <div class="cards" id="libs"></div>
+  </div></section>
+
+  <section class="page" id="p-add" aria-label="Add a library"><div class="wide">
+    <h1 tabindex="-1" id="addTitle">Add a library</h1>
+    <div style="margin-top:22px"><label class="head" for="path">Folder</label>
+      <div class="folder"><input type="text" id="path" class="grow" spellcheck="false" autocomplete="off">
+        <button type="button" class="btn" data-act="pick">Choose a folder</button></div>
+      <p id="count" role="status"></p></div>
+    <div id="addNote" style="max-width:480px;margin-top:20px"></div>
+    <fieldset class="levels" id="levels">
+      <legend class="head">How exact should it be?</legend>
+      <p class="soft">Each level keeps everything from the one before, so you can start low and add more later.</p>
+      <div class="lvhead small soft" aria-hidden="true"><span></span><span></span><span>Measures</span><span></span><span>Right part first</span><span id="timeHead">First build</span></div>
+      <div id="lvRows"></div>
+      <p class="small soft" id="lvFoot" style="margin:20px 0"></p>
+    </fieldset>
+    <div class="row"><button type="button" class="btn main" id="buildBtn" data-act="buildPicked" disabled>Build</button>
+      <button type="button" class="btn" data-act="go" data-arg="libraries">Cancel</button></div>
+  </div></section>
+
+  <section class="page" id="p-building" aria-label="Building"><div class="build">
+    <div class="left"><div class="head soft" id="bNow">Measuring now</div>
+      <b class="cut" id="bName" style="font-weight:600"></b><div id="bPic"></div></div>
+    <div class="side"><h1 tabindex="-1" id="bHead"></h1>
+      <p class="soft" id="bSub" style="margin:12px 0 28px" role="status"></p>
+      <div id="bNote1"></div>
+      <div id="bLevels"></div>
+      <div class="row" style="margin-top:12px"><button type="button" class="btn main" id="bGo" data-act="openLib"></button>
+        <button type="button" class="btn" id="bStop" data-act="stop">Stop</button></div>
+      <p class="soft" id="bHint" style="margin-top:14px"></p>
+      <div id="bNote2"></div></div>
+  </div></section>
+
+  <section class="page" id="p-search" aria-label="Search">
+    <div class="start" id="start">
+      <h1 tabindex="-1" id="sHead"></h1>
+      <p class="soft" id="sSub" style="margin-top:10px" role="status"></p>
+      <div id="sNote"></div>
+      <div id="sForm">
+        <div class="drop" id="sDrop"><h2 id="sDropHead">Drop a part here</h2>
+          <p class="soft">One STL file to search with, or several to search them all.</p>
+          <div class="row"><button type="button" class="btn main" data-act="again" id="sAgain" hidden>Search again</button>
+            <button type="button" class="btn main" data-act="file" id="sFile">Choose a file</button></div></div>
+        <div class="row" style="gap:24px"><label class="field">Level <select id="sLevel"></select></label>
+          <label class="field">Matches to show <input type="number" id="sTop" min="1" max="100" value="10" style="width:84px"></label>
+          <button type="button" class="link" data-act="go" data-arg="batch">Search many parts</button></div>
+      </div>
+    </div>
+    <div class="work" id="work" hidden>
+      <div class="list" id="list"></div>
+      <div class="stage">
+        <div class="halves" id="halves">
+          <div class="half"><div class="cap" id="capA"></div><div class="pane" id="paneA"></div></div>
+          <div class="half"><div class="cap" id="capB"></div><div class="pane" id="paneB"></div><p class="wait small soft" id="stageMsg" role="status"></p></div>
+          <div class="sheet" id="sheet" hidden></div>
+        </div>
+        <div class="tools">
+          <div class="switch" role="group" aria-label="How to show the parts">
+            <button type="button" class="tab" data-act="mode" data-arg="3d">3D</button><button type="button" class="tab" data-act="mode" data-arg="drawing">Drawing</button></div>
+          <div class="switch" role="group" aria-label="View" id="views">
+            <button type="button" data-act="view" data-arg="all">Show all</button><button type="button" data-act="view" data-arg="front">Front</button><button type="button" data-act="view" data-arg="side">Side</button><button type="button" data-act="view" data-arg="top">Top</button></div>
+          <p class="small soft" id="sheetNote" hidden>Both drawn to the same scale. Dashed lines are hidden edges.</p>
+        </div>
+      </div>
+      <div class="why" id="why" aria-live="off"></div>
+    </div>
+  </section>
+
+  <!-- Batch, History and Help: extras.js draws them in here -->
+  <section class="page" id="p-extra"></section>
+</main>
+
+<input type="file" id="file" accept=".stl" multiple hidden>
+<dialog class="dialog" id="dlg" aria-labelledby="dlgHead"></dialog>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
