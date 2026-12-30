@@ -879,7 +879,7 @@ def pair():
 def reveal():
     """Show a library's file in Windows Explorer."""
     p = allowed_stl((request.get_json(silent=True) or {}).get("path") or "")
-    subprocess.Popen(["explorer", "/select,", str(p)])
+    subprocess.Popen(f'explorer /select,"{p}"')      # quoted by hand: explorer splits a bare path at a comma
     return jsonify(ok=True)
 
 

@@ -564,7 +564,7 @@ def test_reveal_only_inside_a_library(srv, lib, built, monkeypatch):
     monkeypatch.setattr(srv.subprocess, "Popen", lambda args, **k: calls.append(args))
     c = srv.app.test_client()
     assert c.post("/api/reveal", json={"path": str(lib / "box.stl")}).json == {"ok": True}
-    assert len(calls) == 1 and calls[0][-1] == str(lib / "box.stl")
+    assert len(calls) == 1 and calls[0] == f'explorer /select,"{lib / "box.stl"}"'      # quoted: a comma in the name is safe
     assert c.post("/api/reveal", json={"path": srv.__file__}).status_code == 404 and len(calls) == 1
 
 
