@@ -3,7 +3,7 @@
 FILE: levels.py
 ================================================================================
 PURPOSE:
-    The four cache levels of the QRCAD app. Each level is a superset of the one
+    The four cache levels of the CADFinder app. Each level is a superset of the one
     below, so building a higher level only extracts the new descriptors (the
     cache is per (file, descriptor)). Order = discrimination per millisecond:
     separations /18 from DOCS/QRCAD_Descriptor_Keep_Weight_Analysis.pdf over

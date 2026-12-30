@@ -1,18 +1,21 @@
-; QRCAD installer (Inno Setup 6). Build with 03_exe\make_installer.ps1, which runs:
-;   ISCC.exe /DAppVersion=1.1.0 installer.iss
+; CADFinder installer (Inno Setup 6). Build with 03_exe\make_installer.ps1, which runs:
+;   ISCC.exe /DAppVersion=1.3.0 installer.iss
 ;
-; The older Electron "QRCAD 3D Retrieval System" 2.0.0 (by Venkata Gowtham Royal K) used to own
-; %LOCALAPPDATA%\Programs\QRCAD and the desktop shortcut QRCAD.lnk; it was uninstalled on
-; 2026-11-27, so the plain names are free. Its own installer is still at
-; qrcad_other\CADIM\test databse\QRCAD_Setup_v2.0.0.exe if it ever has to come back - if it does,
-; give this one distinct names again or the two will collide.
+; The app was called QRCAD up to 1.1.0 and is CADFinder from 1.2.0. AppId is deliberately
+; unchanged, so installing this over a QRCAD 1.0.0 / 1.1.0 install replaces it in place and
+; renames its Add/Remove entry instead of leaving two.
+;
+; Unrelated: an older Electron "QRCAD 3D Retrieval System" 2.0.0 (by Venkata Gowtham Royal K)
+; once owned %LOCALAPPDATA%\Programs\QRCAD; it was uninstalled on 2026-11-27 and its installer
+; is still at qrcad_other\CADIM\test databse\QRCAD_Setup_v2.0.0.exe. The CADFinder names do not
+; collide with it at all.
 
-#define AppName       "QRCAD"
+#define AppName       "CADFinder"
 #define AppPublisher  "Parikalp Solutions Pvt Ltd"
 #define AppURL        "https://parikalp.com"
-#define AppExe        "QRCAD.exe"
+#define AppExe        "CADFinder.exe"
 #ifndef AppVersion
-  #define AppVersion  "1.1.0"
+  #define AppVersion  "1.3.0"
 #endif
 
 [Setup]
@@ -25,11 +28,11 @@ AppPublisher={#AppPublisher}
 AppPublisherURL={#AppURL}
 AppSupportURL={#AppURL}
 AppUpdatesURL={#AppURL}
-VersionInfoDescription=QRCAD CAD part search
+VersionInfoDescription=CADFinder CAD part search
 VersionInfoVersion={#AppVersion}
 
 ; {autopf} = %LOCALAPPDATA%\Programs for a per-user install, C:\Program Files for all users.
-DefaultDirName={autopf}\QRCAD
+DefaultDirName={autopf}\CADFinder
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
 AllowNoIcons=yes
@@ -45,7 +48,7 @@ ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible
 
 OutputDir=.
-OutputBaseFilename=QRCAD_Setup_{#AppVersion}
+OutputBaseFilename=CADFinder_Setup_{#AppVersion}
 SetupIconFile=..\02_ui\static\icon.ico
 Compression=lzma2/ultra64
 SolidCompression=yes
@@ -61,8 +64,8 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"
 
 [Files]
-; QRCAD\ is the Nuitka standalone output; recursesubdirs picks up static\, parts\ and the DLLs.
-Source: "QRCAD\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+; CADFinder\ is the Nuitka standalone output; recursesubdirs picks up static\, parts\ and the DLLs.
+Source: "CADFinder\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
 [Icons]
 Name: "{autoprograms}\{#AppName}"; Filename: "{app}\{#AppExe}"
@@ -76,5 +79,5 @@ Name: "{autodesktop}\{#AppName}"; Filename: "{app}\{#AppExe}"; Tasks: desktopico
 Filename: "{app}\{#AppExe}"; Description: "{cm:LaunchProgram,{#StringChange(AppName, '&', '&&')}}"; \
   Flags: nowait postinstall skipifsilent
 
-; Databases, search history and logs live in %LOCALAPPDATA%\QRCAD and are intentionally left
+; Databases, search history and logs live in %LOCALAPPDATA%\CADFinder and are intentionally left
 ; behind on uninstall; only the program folder is removed.

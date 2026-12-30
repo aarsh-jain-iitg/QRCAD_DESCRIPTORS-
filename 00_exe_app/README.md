@@ -1,4 +1,4 @@
-# QRCAD desktop app
+# CADFinder desktop app
 
 ## What This Does
 A Windows desktop app that finds CAD parts that look alike. Point it at a folder of STL files
@@ -25,26 +25,24 @@ Build the exe (about 80 min, needs MSVC Build Tools):
 ```
 powershell -ExecutionPolicy Bypass -File 03_exe/build.ps1
 ```
-That also builds the installer. **Send `03_exe/QRCAD_Setup_1.1.0.exe` (84 MB).** The recipient
-runs it, picks "just me" (no admin) or "all users", and gets QRCAD in the Start menu with an
+That also builds the installer. **Send `03_exe/CADFinder_Setup_1.4.0.exe`.** The recipient
+runs it, picks "just me" (no admin) or "all users", and gets CADFinder in the Start menu with an
 uninstaller. To rebuild only the installer after a UI change, run `03_exe/make_installer.ps1`
-(about 2 min, no recompile). Zipping `03_exe/QRCAD/` and sending that still works if someone
+(about 2 min, no recompile). Zipping `03_exe/CADFinder/` and sending that still works if someone
 would rather not install anything.
 
-Send `03_exe/QRCAD_Install_Guide.pdf` with it: a 10-page branded guide that walks a new user from
+Send `03_exe/CADFinder_Install_Guide.pdf` with it: a 10-page branded guide that walks a new user from
 the setup file to their first search, with annotated screenshots of the real installer and app.
 Rebuild it with `python 03_exe/make_guide.py` after a UI change, re-shooting the screenshots in
 `03_exe/guide_assets/` first if a screen moved.
 
-Caches, history and logs are stored in `%LOCALAPPDATA%\QRCAD\` and are **kept on uninstall**;
+Caches, history and logs are stored in `%LOCALAPPDATA%\CADFinder\` and are **kept on uninstall**;
 only the program folder is removed.
 
-The app installs as **QRCAD** into `Programs\QRCAD`, with a Start-menu and desktop shortcut.
-The older Electron "QRCAD 3D Retrieval System" 2.0.0 used to own those exact names and was
-uninstalled on 2026-11-27 to free them; its installer is still at
-`qrcad_other\CADIM	est databse\QRCAD_Setup_v2.0.0.exe` and its data in `%APPDATA%\QRCAD` was
-kept. If it is ever reinstalled, give one of the two distinct names in `03_exe/installer.iss`,
-or the second install will overwrite the first.
+The app installs as **CADFinder** into `Programs\CADFinder`, with a Start-menu and desktop shortcut.
+It was called **QRCAD** up to 1.1.0; the installer keeps the same AppId, so it replaces a QRCAD
+install in place rather than sitting beside it, and `%LOCALAPPDATA%\QRCAD` is renamed to
+`%LOCALAPPDATA%\CADFinder` on first run so existing caches and history survive the rename.
 
 ## Launch time
 
@@ -98,7 +96,7 @@ The cache is saved every 200 files, and a stopped build resumes where it left of
 | `01_code/tests/` | pytest suite |
 | `02_ui/desktop.py` | Entry point: local server + pywebview window |
 | `02_ui/server.py` | Flask API: databases, builds, search, batch, history, tour state |
-| `02_ui/static/` | UI (index.html, app.js), logo, photo, vendored three.js |
+| `02_ui/static/` | UI (index.html, app.js), logo, vendored three.js |
 | `02_ui/static/parts/` | The 30 part renders on the guide page, from the Descriptor_Alignment deck |
 | `03_exe/build.ps1` | Nuitka build script; ends by building the installer |
 | `03_exe/installer.iss` | Inno Setup script: Start menu, shortcuts, uninstaller |
@@ -119,7 +117,8 @@ The cache is saved every 200 files, and a stopped build resumes where it left of
 ## Changelog
 | Date | Change |
 |---|---|
-| 2026-12-18 | Descriptor weights are **uniform**: the PDF prior measured worse on both benchmarks (void same-part top-1 0.974 -> 0.992 at Maximum, 0.799 -> 0.892 at Fast; PSB category NN 0.486 -> 0.520). Existing databases report "Built with older settings" and need one index re-fit per level, with no re-extraction (weights are not in the cache key) |
+| 2026-12-18 | Descriptor weights are **uniform**: the PDF prior measured worse on both benchmarks (void same-part top-1 0.985 -> 0.992 at Maximum, 0.799 -> 0.902 at Fast, corrected 2026-12-29 for a tied pair of parts; PSB category NN 0.486 -> 0.520). Existing databases report "Built with older settings" and need one index re-fit per level, with no re-extraction (weights are not in the cache key) |
+| 2026-12-14 | **1.2.0**: renamed QRCAD -> **CADFinder** everywhere (same AppId, and `%LOCALAPPDATA%\QRCAD` is migrated on first run so built caches survive); support is the company's - `support@parikalp.com` on the contact page and in the guide, personal photo/number/emails removed and the image files deleted so they no longer ship; one `-AppVersion` for build and installer; corrupt-file tests actually run |
 | 2026-12-07 | **1.1.0**: worker pool sized from free memory (fixes `MemoryError` on an 18k-file build); corrupt STLs rejected during discovery; honest progress label; `VERSIONS.md`; `--low-memory --jobs=6` so the build survives a 16 GB machine |
 | 2026-11-27 | Install guide PDF; app icon is the full logo; publisher is Parikalp Solutions Pvt Ltd; PIL and lxml dropped from the build |
 | 2026-11-27 | Inno Setup installer: Start menu, desktop shortcut, uninstaller, per-user or all-users. Installs as plain "QRCAD" (the old 2.0.0 was uninstalled to free the name) |

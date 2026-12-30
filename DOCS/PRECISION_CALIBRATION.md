@@ -4,8 +4,9 @@
 
 CADFinder finds CAD parts that look like the one you give it. Until now nobody had checked how
 often it gets that right. This note explains what we set out to learn, how we tested it, and
-what we changed as a result. Two settings were costing accuracy. Fixing the first lifted the
-hit rate from 0.974 to 0.992 on real CAD parts; the second, still proposed, would make the
+what we changed as a result. Two settings were costing accuracy. On real
+CAD parts, fixing the first lifted the hit rate from 0.799 to 0.902 in Fast mode and from 0.985 to
+0.992 in Maximum, where little room is left; the second, still proposed, would make the
 slowest search mode 2.3 times faster while improving results.
 
 ## What we set out to do
@@ -65,10 +66,15 @@ comparisons across both test sets, and the three it lost were by 0.003, inside t
 
 | Find the part it was edited from | Old weights | Equal weights |
 |---|---|---|
-| Fast mode | 0.799 | 0.892 |
-| Balanced | 0.920 | 0.949 |
-| High | 0.964 | 0.972 |
-| Maximum | 0.974 | 0.992 |
+| Fast mode | 0.799 | 0.902 |
+| Balanced | 0.931 | 0.959 |
+| High | 0.974 | 0.982 |
+| Maximum | 0.985 | 0.992 |
+
+Corrected on 29 December 2026. The first version gave Maximum as 0.974 to 0.992. Two of the 1771
+candidates are practically identical, and rounding decided which came first, moving about 1 % of
+queries. Scores within one millionth now count as a tie, and a tie with the right part counts as
+correct. At Maximum the gain is 3 queries out of 389, at the edge of noise; the Fast gain is solid.
 
 On the Princeton categories, equal weights raise the first-hit rate from 0.478 to 0.520, and
 removing two measurements raises it again to 0.556. For context, the best-known published method
@@ -76,7 +82,7 @@ on this set scores 0.657 and the classic spherical-harmonics method scores 0.556
 now sits alongside established methods rather than below them.
 
 We then removed each of the 15 measurements in turn. Two do not earn their keep. Curvature costs
-1.5 seconds per part — more than half the total time — and removing it changes the CAD result by
+3.3 seconds per part — more than half the total time — and removing it changes the CAD result by
 exactly nothing while making categories better. T1 is cheap but actively unhelpful. Removing both
 improves the ranking at every mode and leaves the hit rate unchanged within noise, matching what
 the BLR work found separately.
@@ -90,7 +96,7 @@ symmetrical parts. It should be repaired, not removed.
 | | Change 1: equal weights | Change 2: drop T1 and curvature |
 |---|---|---|
 | Status | Done, committed | Proposed, not yet applied |
-| Effect | Hit rate 0.974 to 0.992 at Maximum | Better ranking at every mode |
+| Effect | Hit rate 0.799 to 0.902 at Fast, 0.985 to 0.992 at Maximum | Better ranking at every mode |
 | Speed | No change | Maximum 2.3x faster, 5.8 s to 2.5 s a part |
 | For users | Databases ask to be rebuilt once | Same, plus search modes change meaning |
 | Rebuild | Seconds. Nothing is re-measured | Seconds. Nothing is re-measured |
@@ -101,7 +107,7 @@ On a 16 627-part folder the second change would cut a full rebuild from roughly 
 
 The Princeton set is everyday objects, so it measures general shape sense, not CAD accuracy. A
 cavity hidden inside a part barely changes its outside, so Maximum mode sits near a ceiling at
-0.99 and cannot separate good options there — the Fast-mode spread, 0.799 to 0.907, is where that
+0.99 and cannot separate good options there — the Fast-mode spread, 0.799 to 0.918, is where that
 test discriminates. Removing measurements one at a time also cannot spot a group that is
 redundant together: dropping four instead of two wipes out the gain entirely, so the evidence
 supports cutting two and no more. Finally, 18 Princeton models and 11 CAD parts could not be

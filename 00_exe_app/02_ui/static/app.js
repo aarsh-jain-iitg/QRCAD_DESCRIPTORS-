@@ -1,4 +1,4 @@
-// QRCAD UI: databases, 4-level cache builds, single / batch search with reasons, history.
+// CADFinder UI: databases, 4-level cache builds, single / batch search with reasons, history.
 import * as THREE from './vendor/three.module.js';
 import { STLLoader } from './vendor/STLLoader.js';
 import { OrbitControls } from './vendor/OrbitControls.js';
@@ -14,7 +14,26 @@ const api = (u, o = {}) => {
 let toastT;
 function toast(t) { const el = $('toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 3200); }
 const fmtSize = b => b < 1048576 ? `${Math.max(1, Math.round(b / 1024))} KB` : `${(b / 1048576).toFixed(1)} MB`;
-function fmtTime(s) { if (!isFinite(s)) return '—'; if (s < 60) return `${Math.max(1, Math.round(s))} s`; if (s < 3600) return `${Math.round(s / 60)} min`; return `${(s / 3600).toFixed(1)} h`; }
+
+// ---------- theme: Paper (logo navy-on-cream) / Navy (logo's own cream-on-navy, inverted).
+// Same two colours as logo.png / logo_light.png; switching just picks which one is the page.
+const THEME_KEY = 'cadfinder-theme';
+const themeListeners = [];                 // things that hold a colour read once at load (the 3-D viewer edges)
+function onThemeChange(fn) { themeListeners.push(fn); }
+function cssVar(name) { return getComputedStyle(document.documentElement).getPropertyValue(name).trim(); }
+function applyTheme(theme, persist = true) {
+  const dark = theme === 'dark';
+  document.documentElement.dataset.theme = dark ? 'dark' : '';
+  document.querySelectorAll('.logo-mark').forEach(img => { img.src = dark ? 'logo_light.png' : 'logo.png'; });
+  const btn = $('themeToggle');
+  if (btn) { btn.setAttribute('aria-pressed', dark); btn.setAttribute('aria-checked', dark); btn.setAttribute('aria-label', `Switch to the ${dark ? 'Paper' : 'Navy'} theme`); }
+  const label = $('themeLabel');
+  if (label) label.textContent = dark ? 'Navy theme' : 'Paper theme';
+  if (persist) localStorage.setItem(THEME_KEY, theme);
+  themeListeners.forEach(fn => fn(dark));
+}
+$('themeToggle')?.addEventListener('click', () => applyTheme(document.documentElement.dataset.theme === 'dark' ? 'paper' : 'dark'));
+applyTheme(document.documentElement.dataset.theme === 'dark' ? 'dark' : 'paper', false);   // sync controls + logos to the pre-paint script's choice
 
 // ---------- state
 let INFO = null, ST = null, DBS = {databases: [], active: null, recent: []}, CUR = null, qFile = null, bFiles = [], BATCH = null, lastJob = null;
@@ -48,6 +67,7 @@ class Viewer {
     const d = new THREE.DirectionalLight(0xffffff, 1.4); d.position.set(2, 3, 4); this.cam.add(d); this.scene.add(this.cam);
     this.ctl = new OrbitControls(this.cam, this.r.domElement); this.ctl.enableDamping = true;
     this.obj = null;
+    onThemeChange(() => { if (this.obj) this.obj.traverse(o => { if (o.isLineSegments) o.material.color.set(cssVar('--ink') || '#1F2E4D'); }); });
     new ResizeObserver(() => this.resize()).observe(el);
     this.reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
     const loop = t => {
@@ -87,7 +107,7 @@ class Viewer {
       this.mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({color: 0x9DB0C8, roughness: .6, metalness: .05}));
       this.obj.add(this.mesh);
       if (g.attributes.position.count < 900000)
-        this.obj.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), new THREE.LineBasicMaterial({color: 0x22385C, transparent: true, opacity: .45})));
+        this.obj.add(new THREE.LineSegments(new THREE.EdgesGeometry(g, 30), new THREE.LineBasicMaterial({color: cssVar('--ink') || '#1F2E4D', transparent: true, opacity: .45})));
       this.scene.add(this.obj); this.fit();
       if (!this.reduce) { this.obj.traverse(o => { if (o.material) { o.material.transparent = true; o.material.opacity = 0; } }); this.intro = performance.now(); }
     }, undefined, () => { this.el.querySelector('.cap').textContent = `${caption} (could not load)`; });
@@ -169,7 +189,7 @@ function dbRow(d, actions) {
 // ---------- home
 function renderHome() {
   const a = ST?.active, built = a?.levels.length;
-  const s = [['Add a folder', 'Point QRCAD at a folder of STL parts.', !!DBS.databases.length, 'database'],
+  const s = [['Add a folder', 'Point CADFinder at a folder of STL parts.', !!DBS.databases.length, 'database'],
              ['Build its cache', 'Pick a level. Fast is ready in seconds; Maximum compares on all 15 properties.', !!built, 'database'],
              ['Search', 'Drop a part, or a whole folder for batch search.', false, 'search']];
   $('steps').innerHTML = s.map(([t, d, done, p], i) =>
@@ -197,14 +217,12 @@ async function loadDbs() {
 function renderLevels(db) {
   const prev = document.querySelector('input[name=level]:checked')?.value;
   const pick = prev || (db.levels.at(-1) ?? 'balanced');
-  const n = db.n_files || 0, workers = INFO.workers;
   let have = 0;
   $('levels').innerHTML = Object.entries(INFO.levels).map(([lv, L]) => {
     const built = db.levels.includes(lv);
-    const est = n ? `about ${fmtTime(n * L.ms_per_part / 1000 / workers)} for ${n} files` : `${L.descriptors.length} properties`;
     const html = `<label><input type="radio" name="level" value="${lv}" ${lv === pick ? 'checked' : ''}>
       ${built ? '<span class="built">✓ Built</span>' : ''}<b>${LEVEL_NAMES[lv]}</b>
-      <span>${L.descriptors.length} descriptors${have && !built ? `, adds ${L.descriptors.length - have}` : ''}</span><span>${est}</span></label>`;
+      <span>${L.descriptors.length} descriptors${have && !built ? `, adds ${L.descriptors.length - have}` : ''}</span></label>`;
     have = L.descriptors.length;
     return html;
   }).join('');
@@ -347,7 +365,7 @@ $('bCsv').onclick = () => {
   }
   const a = document.createElement('a');
   a.href = URL.createObjectURL(new Blob([lines.join('\n')], {type: 'text/csv'}));
-  a.download = `qrcad_batch_${BATCH.id}.csv`; a.click();
+  a.download = `cadfinder_batch_${BATCH.id}.csv`; a.click();
 };
 let openRow = null;
 async function loadBatch() {
@@ -427,13 +445,13 @@ document.addEventListener('click', e => { const d = e.target.closest('[data-desc
 
 // ---------- first-run guide (skippable; replay from the sidebar)
 const TOUR = [
-  ['home', '#brand', 'Welcome to QRCAD', 'QRCAD finds CAD parts that look alike in a folder of STL files, and tells you why. This short guide shows the main steps. You can skip it at any time.'],
+  ['home', '#brand', 'Welcome to CADFinder', 'CADFinder finds CAD parts that look alike in a folder of STL files, and tells you why. This short guide shows the main steps. You can skip it at any time.'],
   ['database', '#dbPath', 'Add a database', 'A database is any folder of STL files. Type its path or click Browse. Your files are never changed.'],
   ['database', '#levels', 'Pick a level and build', 'Fast compares 5 shape properties and is ready in seconds. Maximum uses all 15. Each level reuses the work of the one before it, and you can stop a build and continue later.'],
   ['search', '#qDrop', 'Search with a part', 'Drop an STL file here. You get the closest parts, side-by-side 3D views, and the reasons: which descriptors match and which differ.'],
   ['batch', '#bDrop', 'Search many parts at once', 'Drop a folder of parts. Each one gets its own matches and reasons. Export the results as CSV or PDF.'],
   ['history', '[data-nav=history]', 'Every search is kept', 'Open any of your last 50 searches again, in full.'],
-  ['guide', '#deck', 'What the 15 descriptors mean', 'Each card shows one thing QRCAD measures, what it tells apart, and what it cannot see. Turn a card over for the detail. Descriptor names in a result link straight here.'],
+  ['guide', '#deck', 'What the 15 descriptors mean', 'Each card shows one thing CADFinder measures, what it tells apart, and what it cannot see. Turn a card over for the detail. Descriptor names in a result link straight here.'],
   ['contact', '[data-nav=contact]', 'Need help?', 'Contact & support has the phone number, email and website. You can replay this guide from the sidebar.'],
 ];
 let tourEls = null;

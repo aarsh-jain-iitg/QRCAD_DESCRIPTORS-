@@ -3,16 +3,16 @@
 FILE: desktop.py
 ================================================================================
 PURPOSE:
-    Entry point of the QRCAD app (and of the exe): starts the local server on a
+    Entry point of the CADFinder app (and of the exe): starts the local server on a
     free port and opens it in a native desktop window (pywebview / WebView2).
     Closing the window ends the program.
 
 INPUTS:
-    - none. QRCAD_HOME env var is honoured by server.py; an optional
+    - none. CADFINDER_HOME env var is honoured by server.py; an optional
       "webview2" folder beside the exe is used as a fixed-version runtime.
 
 OUTPUTS:
-    - the app window; log file <home>/logs/qrcad.log.
+    - the app window; log file <home>/logs/cadfinder.log.
 
 DEPENDENCIES:
     stdlib      : logging, multiprocessing, os, pathlib, socket, sys, threading,
@@ -53,7 +53,7 @@ WEBVIEW2_KEYS = ((winreg.HKEY_LOCAL_MACHINE, r"SOFTWARE\WOW6432Node" + WEBVIEW2_
                  (winreg.HKEY_LOCAL_MACHINE, WEBVIEW2_CLIENT),
                  (winreg.HKEY_CURRENT_USER, WEBVIEW2_CLIENT))
 
-logger = logging.getLogger("qrcad.desktop")
+logger = logging.getLogger("cadfinder.desktop")
 
 
 # ── HELPER / UTILITY FUNCTIONS ────────────────────────────────────────────────
@@ -96,7 +96,7 @@ def main() -> None:
     import server
     log_dir = server.HOME_DIR / "logs"
     log_dir.mkdir(parents=True, exist_ok=True)
-    logging.basicConfig(level=logging.INFO, filename=log_dir / "qrcad.log", encoding="utf-8",
+    logging.basicConfig(level=logging.INFO, filename=log_dir / "cadfinder.log", encoding="utf-8",
                         format="%(asctime)s %(levelname)s %(name)s: %(message)s")
     port = free_port()
     url = f"http://127.0.0.1:{port}"
@@ -114,7 +114,7 @@ def main() -> None:
         webview.settings["WEBVIEW2_RUNTIME_PATH"] = str(runtime)
     logger.info("WebView2 runtime: %s", runtime)
     threading.Thread(target=server.serve, args=(port,), daemon=True).start()
-    server.WINDOW = webview.create_window("QRCAD · Parikalp", url,
+    server.WINDOW = webview.create_window("CADFinder · Parikalp", url,
                                           width=1440, height=920, min_size=(1000, 680),
                                           background_color="#F6F4EF")
     webview.start()

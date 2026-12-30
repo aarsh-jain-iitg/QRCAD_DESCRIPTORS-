@@ -3,7 +3,7 @@
 FILE: make_guide.py
 ================================================================================
 PURPOSE:
-    Build QRCAD_Install_Guide.pdf: the Parikalp-branded installation and
+    Build CADFinder_Install_Guide.pdf: the Parikalp-branded installation and
     getting-started guide handed to whoever receives the installer. Every page
     carries the logo and company name; screenshots of the real installer and
     the real app are annotated with numbered callouts; the last page is support
@@ -14,7 +14,7 @@ INPUTS:
       plus logo.png (the transparent Parikalp mark).
 
 OUTPUTS:
-    - QRCAD_Install_Guide.pdf next to this script.
+    - CADFinder_Install_Guide.pdf next to this script.
 
 DEPENDENCIES:
     stdlib      : dataclasses, pathlib
@@ -40,7 +40,7 @@ from reportlab.pdfgen import canvas
 # ── PATH VARIABLES ────────────────────────────────────────────────────────────
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE / "guide_assets"
-OUT_PDF = HERE / "QRCAD_Install_Guide.pdf"
+OUT_PDF = HERE / "CADFinder_Install_Guide.pdf"
 
 # ── CONSTANTS ─────────────────────────────────────────────────────────────────
 MM = 72.0 / 25.4                      # [pt/mm] reportlab works in points
@@ -54,10 +54,11 @@ SURFACE = HexColor("#F6F4EF")
 LINE = HexColor("#D8D2C6")
 PANEL = HexColor("#FFFFFF")
 
-TITLE = "QRCAD"
+TITLE = "CADFinder"
 SUBTITLE = "Installation & Getting Started"
 COMPANY = "Parikalp Solutions Pvt Ltd"
-VERSION = "Version 1.1.0"
+VERSION = "Version 1.4.0"
+SETUP = "CADFinder_Setup_1.4.0.exe"   # the file the reader is told to run
 WEBSITE = "parikalp.com"
 
 BODY = "Helvetica"
@@ -300,7 +301,7 @@ def page_before(c: canvas.Canvas) -> None:
     """Page 2: what you received and what you need."""
     y = chrome(c, 2, "Before you start")
     w = PAGE_W - 2 * MARGIN
-    y = para(c, "QRCAD finds the CAD parts in a folder that look like the part you give it, and tells "
+    y = para(c, "CADFinder finds the CAD parts in a folder that look like the part you give it, and tells "
                 "you which geometric properties make them alike. This guide takes you from the file "
                 "you were sent to your first search.", MARGIN, y, w, size=11, leading=5.5)
     y -= 8 * MM
@@ -309,7 +310,9 @@ def page_before(c: canvas.Canvas) -> None:
     c.setFillColor(INK)
     c.drawString(MARGIN, y, "What you received")
     y -= 7 * MM
-    y = para(c, "One file: QRCAD_Setup_1.1.0.exe (about 72 MB). Everything QRCAD needs is inside it. "
+    setup_file = HERE / SETUP
+    size = f" (about {round((setup_file).stat().st_size / 1e6)} MB)" if setup_file.exists() else ""
+    y = para(c, f"One file: {SETUP}{size}. Everything CADFinder needs is inside it. "
                 "You do not need Python, CUDA, a licence key or an internet connection.",
              MARGIN, y, w, size=10.5)
     y -= 7 * MM
@@ -320,7 +323,7 @@ def page_before(c: canvas.Canvas) -> None:
     y -= 7 * MM
     for item in ("Windows 10 or Windows 11, 64-bit.",
                  "About 400 MB of free disk space for the program, plus room for the caches it builds.",
-                 "8 GB of RAM or more. QRCAD uses as many processor cores as comfortably fit in memory.",
+                 "8 GB of RAM or more. CADFinder uses as many processor cores as comfortably fit in memory.",
                  "No administrator password, if you install it for yourself only."):
         c.setFillColor(GOOD)
         c.circle(MARGIN + 1.6 * MM, y + 3.2, 1.5 * MM, stroke=0, fill=1)
@@ -329,13 +332,13 @@ def page_before(c: canvas.Canvas) -> None:
     y -= 5 * MM
 
     y = note(c, "Windows may warn you the first time",
-             "QRCAD is not yet signed with a paid certificate, so Windows SmartScreen may show "
+             "CADFinder is not yet signed with a paid certificate, so Windows SmartScreen may show "
              "\"Windows protected your PC\". Click More info, then Run anyway. This is expected and "
              "the next page shows it.", MARGIN, y, w)
     y -= 8 * MM
 
     y = note(c, "Your STL files are never changed",
-             "QRCAD only reads the folders you point it at. It writes its caches, history and logs "
+             "CADFinder only reads the folders you point it at. It writes its caches, history and logs "
              "to your own user folder, and the uninstaller leaves them in place.",
              MARGIN, y, w, color=GOOD)
     c.showPage()
@@ -343,11 +346,11 @@ def page_before(c: canvas.Canvas) -> None:
 
 def page_install_a(c: canvas.Canvas) -> None:
     """Page 3: install, steps 1 to 3."""
-    y = chrome(c, 3, "Installing QRCAD")
+    y = chrome(c, 3, "Installing CADFinder")
     w = PAGE_W - 2 * MARGIN
     half = (w - 8 * MM) / 2
 
-    y = para(c, "Double-click QRCAD_Setup_1.1.0.exe and follow the wizard. It takes under a minute. "
+    y = para(c, f"Double-click {SETUP} and follow the wizard. It takes under a minute. "
                 "The very first launch afterwards takes up to a minute while Windows checks the "
                 "program; it opens in about a second from then on.",
              MARGIN, y, w, size=11, leading=5.5)
@@ -359,7 +362,7 @@ def page_install_a(c: canvas.Canvas) -> None:
     y -= 6 * MM
     co1 = [Callout(1, 0.045, 0.55, "Install for me only: no administrator password needed. Choose this "
                                   "unless several people share this computer."),
-           Callout(2, 0.045, 0.73, "Install for all users: puts QRCAD in Program Files and needs an "
+           Callout(2, 0.045, 0.73, "Install for all users: puts CADFinder in Program Files and needs an "
                                   "administrator password.")]
     bottom = image_box(c, ASSETS / "install_1_mode.png", MARGIN, y, half, co1)
     ly = legend(c, co1, MARGIN + half + 8 * MM, y - 2 * MM, half)
@@ -369,9 +372,17 @@ def page_install_a(c: canvas.Canvas) -> None:
     c.setFillColor(INK)
     c.drawString(MARGIN, y, "Step 2   Welcome, then where to put it")
     y -= 6 * MM
-    b1 = image_box(c, ASSETS / "install_2_welcome.png", MARGIN, y, half)
-    b2 = image_box(c, ASSETS / "install_3_folder.png", MARGIN + half + 8 * MM, y, half)
-    y = min(b1, b2) - 5 * MM
+    # install_2_welcome.png was dropped from guide_assets; re-shoot it with
+    #   shoot.ps1 -Title "Setup - CADFinder" -Out guide_assets\install_2_welcome.png -MaxWidth 900
+    # and restore the two-up layout. Until then the folder page stands alone.
+    shots = [n for n in ("install_2_welcome.png", "install_3_folder.png")
+             if (ASSETS / n).is_file()]
+    if len(shots) == 2:
+        b1 = image_box(c, ASSETS / shots[0], MARGIN, y, half)
+        b2 = image_box(c, ASSETS / shots[1], MARGIN + half + 8 * MM, y, half)
+        y = min(b1, b2) - 5 * MM
+    else:
+        y = image_box(c, ASSETS / shots[0], MARGIN, y, half) - 5 * MM
     y = para(c, "Click Next on the welcome page. The next page offers a folder; the default is fine. "
                 "Click Next again.", MARGIN, y, w, size=10)
     y -= 9 * MM
@@ -384,7 +395,7 @@ def page_install_a(c: canvas.Canvas) -> None:
 
 def page_install_b(c: canvas.Canvas) -> None:
     """Page 4: install, steps 4 to 6."""
-    y = chrome(c, 4, "Installing QRCAD, continued")
+    y = chrome(c, 4, "Installing CADFinder, continued")
     w = PAGE_W - 2 * MARGIN
     half = (w - 8 * MM) / 2
 
@@ -406,7 +417,7 @@ def page_install_b(c: canvas.Canvas) -> None:
     co = [Callout(1, 0.055, 0.42, "Copying takes about half a minute. Setup then reads the program "
                                   "through once so Windows checks it now rather than on your first "
                                   "launch."),
-          Callout(2, 0.055, 0.40, "Leave Launch QRCAD ticked and click Finish.")]
+          Callout(2, 0.055, 0.40, "Leave Launch CADFinder ticked and click Finish.")]
     b1 = image_box(c, ASSETS / "install_5b_progress.png", MARGIN, y, half, [co[0]])
     b2 = image_box(c, ASSETS / "install_6_finish.png", MARGIN + half + 8 * MM, y, half, [co[1]])
     y = min(b1, b2) - 6 * MM
@@ -414,8 +425,8 @@ def page_install_b(c: canvas.Canvas) -> None:
     y -= 4 * MM
 
     y = note(c, "Where to find it later",
-             "QRCAD is in the Start menu and in Windows search: press the Windows key and type "
-             "QRCAD. To remove it, use Settings, Apps, Installed apps, and look for QRCAD by "
+             "CADFinder is in the Start menu and in Windows search: press the Windows key and type "
+             "CADFinder. To remove it, use Settings, Apps, Installed apps, and look for CADFinder by "
              f"{COMPANY}.", MARGIN, y, w, color=GOOD)
     c.showPage()
 
@@ -424,7 +435,7 @@ def page_first_run(c: canvas.Canvas) -> None:
     """Page 5: point it at a folder."""
     y = chrome(c, 5, "Step 1 of 3:  Add your folder of parts")
     w = PAGE_W - 2 * MARGIN
-    y = para(c, "A database in QRCAD is simply a folder of STL files. Open the Databases page, type or "
+    y = para(c, "A database in CADFinder is simply a folder of STL files. Open the Databases page, type or "
                 "browse to the folder, and click Add folder. Sub-folders are included.",
              MARGIN, y, w, size=11, leading=5.5)
     y -= 6 * MM
@@ -450,7 +461,7 @@ def page_levels(c: canvas.Canvas) -> None:
     """Page 6: build the cache, and what the levels mean."""
     y = chrome(c, 6, "Step 2 of 3:  Build the cache")
     w = PAGE_W - 2 * MARGIN
-    y = para(c, "QRCAD measures every part once and remembers the result, so searches are instant "
+    y = para(c, "CADFinder measures every part once and remembers the result, so searches are instant "
                 "afterwards. Pick how thorough that measurement should be, then click Build cache. "
                 "You can keep using the app while it runs, and you can stop it and continue later.",
              MARGIN, y, w, size=11, leading=5.5)
@@ -459,7 +470,7 @@ def page_levels(c: canvas.Canvas) -> None:
     rows = [("Fast", "5 properties", "Ready in seconds. Good enough to spot near-duplicates."),
             ("Balanced", "9 properties", "The usual choice. Adds holes, spread and surface direction."),
             ("High", "12 properties", "Adds wall thickness and how the shape is connected."),
-            ("Maximum", "15 properties", "Everything QRCAD can measure. Slowest to build.")]
+            ("Maximum", "15 properties", "Everything CADFinder can measure. Slowest to build.")]
     y = table(c, rows, MARGIN, y, w, ("Level", "Measures", "When to use it"))
     y -= 8 * MM
 
@@ -503,7 +514,7 @@ def page_search(c: canvas.Canvas) -> None:
     y -= 4 * MM
     note(c, "Searching is instant; measuring the query is not",
          "The database was measured when you built its cache, so the comparison itself takes about a "
-         "millisecond. The wait you see is QRCAD measuring the one part you just dropped in, which "
+         "millisecond. The wait you see is CADFinder measuring the one part you just dropped in, which "
          "takes from a fraction of a second at Fast to a few seconds at Maximum.",
          MARGIN, y, w, color=GOOD)
     c.showPage()
@@ -520,7 +531,7 @@ def page_more(c: canvas.Canvas) -> None:
     c.drawString(MARGIN, y, "Batch search")
     y -= 6 * MM
     b1 = image_box(c, ASSETS / "app_batch.png", MARGIN, y, half)
-    ly = para(c, "Drop a whole folder of parts on the Batch search page and QRCAD searches each one in "
+    ly = para(c, "Drop a whole folder of parts on the Batch search page and CADFinder searches each one in "
                  "turn. Every row gets its own matches and reasons, and the results export to CSV or "
                  "print to PDF.", MARGIN + half + 8 * MM, y - 2 * MM, half, size=10)
     y = min(b1, ly) - 9 * MM
@@ -530,7 +541,7 @@ def page_more(c: canvas.Canvas) -> None:
     c.drawString(MARGIN, y, "What the descriptors mean")
     y -= 6 * MM
     b2 = image_box(c, ASSETS / "app_guide.png", MARGIN + half + 8 * MM, y, half)
-    ly = para(c, "QRCAD measures 15 separate things about a shape. The guide page shows a card for "
+    ly = para(c, "CADFinder measures 15 separate things about a shape. The guide page shows a card for "
                  "each one: two real parts it tells apart, why it exists, and what it cannot see. "
                  "Click a card to turn it over. This is the page to read when a result surprises you.",
               MARGIN, y - 2 * MM, half, size=10)
@@ -549,15 +560,15 @@ def page_trouble(c: canvas.Canvas) -> None:
     w = PAGE_W - 2 * MARGIN
     items = [
         ("Windows says \"Windows protected your PC\"",
-         "Click More info, then Run anyway. QRCAD is not signed with a paid certificate yet, so "
+         "Click More info, then Run anyway. CADFinder is not signed with a paid certificate yet, so "
          "Windows has no reputation record for it. The file you were sent is the whole program."),
         ("The first launch takes up to a minute",
-         "Windows checks a program it has never seen before, and QRCAD is a large one. On this "
+         "Windows checks a program it has never seen before, and CADFinder is a large one. On this "
          "machine the first launch after installing took 53 seconds and every launch after it took "
          "1.3 seconds. Nothing is wrong; it happens once."),
         ("The window is blank, or nothing opens",
-         "QRCAD draws its window with Microsoft WebView2, which Windows 11 and most Windows 10 "
-         "machines already have. Without it, QRCAD opens in your default web browser instead and "
+         "CADFinder draws its window with Microsoft WebView2, which Windows 11 and most Windows 10 "
+         "machines already have. Without it, CADFinder opens in your default web browser instead and "
          "works exactly the same."),
         ("A few files were skipped when building",
          "Some STL files cannot be measured, usually because the mesh is broken. The Databases page "
@@ -566,7 +577,7 @@ def page_trouble(c: canvas.Canvas) -> None:
          "Build the cache for that folder first, on the Databases page. Each level needs building "
          "once."),
         ("Where are my caches and history kept?",
-         "In your own user folder, under AppData, Local, QRCAD. Uninstalling QRCAD leaves them there, "
+         "In your own user folder, under AppData, Local, CADFinder. Uninstalling CADFinder leaves them there, "
          "so reinstalling keeps your databases."),
     ]
     for title, text in items:
@@ -583,7 +594,7 @@ def page_support(c: canvas.Canvas) -> None:
     """Page 10: who to contact."""
     y = chrome(c, 10, "Support")
     w = PAGE_W - 2 * MARGIN
-    y = para(c, "If QRCAD gets a part wrong, misses something it should have found, or you need a "
+    y = para(c, "If CADFinder gets a part wrong, misses something it should have found, or you need a "
                 "feature it does not have, please get in touch. Telling us which parts were involved "
                 "helps most.", MARGIN, y, w, size=11, leading=5.5)
     y -= 10 * MM
@@ -594,29 +605,24 @@ def page_support(c: canvas.Canvas) -> None:
     c.setLineWidth(0.9)
     c.roundRect(MARGIN, y - card_h, w, card_h, 3 * MM, stroke=1, fill=1)
 
-    photo = ImageReader(str(ASSETS / "aarsh.png"))
+    mark = ImageReader(str(ASSETS / "logo.png"))
     h = 38 * MM
     px = MARGIN + 11 * MM
     py = y - card_h + (card_h - h) / 2
-    c.setFillColor(SURFACE)
-    c.circle(px + h / 2, py + h / 2, h / 2 + 1.2 * MM, stroke=0, fill=1)
-    c.drawImage(photo, px, py, h, h, mask="auto")
+    c.drawImage(mark, px, py, h, h, mask="auto", preserveAspectRatio=True, anchor="c")
 
     tx = px + h + 12 * MM
-    ty = y - 14 * MM
+    ty = y - 16 * MM
     c.setFillColor(INK)
     c.setFont(BOLD, 17)
-    c.drawString(tx, ty, "Aarsh Jain")
+    c.drawString(tx, ty, COMPANY)
     ty -= 7 * MM
     c.setFont(BODY, 10.5)
     c.setFillColor(SOFT)
-    c.drawString(tx, ty, f"Founder and CEO, {COMPANY}")
-    ty -= 11 * MM
+    c.drawString(tx, ty, "We answer every message about CADFinder.")
+    ty -= 12 * MM
 
-    for label, value in (("Phone", "+91 99092 01117"),
-                         ("Email", "aarshjain17@gmail.com"),
-                         ("", "parikalp.me@gmail.com"),
-                         ("", "aarsh.jain@iitg.ac.in"),
+    for label, value in (("Email", "support@parikalp.com"),
                          ("Website", WEBSITE)):
         if label:
             c.setFont(BOLD, 9.5)
@@ -638,10 +644,11 @@ def page_support(c: canvas.Canvas) -> None:
 
 def build(path: Path = OUT_PDF) -> Path:
     """Write the whole guide."""
-    missing = [n for n in ("logo.png", "logo_light.png", "aarsh.png", "install_1_mode.png", "app_search.png")
-               if not (ASSETS / n).is_file()]
+    import re as _re
+    needed = sorted(set(_re.findall(r'"([a-z0-9_]+\.png)"', HERE.joinpath("make_guide.py").read_text(encoding="utf-8"))))
+    missing = [n for n in needed if not (ASSETS / n).is_file()]
     if missing:
-        raise FileNotFoundError(f"guide_assets is missing {missing}")
+        print(f"guide_assets is missing {missing}: those panels are skipped")
     c = canvas.Canvas(str(path), pagesize=A4)
     c.setTitle(f"{TITLE} {SUBTITLE}")
     c.setAuthor(COMPANY)
@@ -668,7 +675,7 @@ if __name__ == "__main__":
 # END OF FILE: make_guide.py
 # ==============================================================================
 # SUMMARY:
-#   Builds the branded QRCAD installation and getting-started PDF from the
+#   Builds the branded CADFinder installation and getting-started PDF from the
 #   screenshots in guide_assets/.
 #
 # USAGE EXAMPLE:

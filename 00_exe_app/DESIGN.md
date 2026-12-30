@@ -1,6 +1,6 @@
 # Parikalp design system
 
-Drop this file into any project folder to reproduce the QRCAD look. Everything here is
+Drop this file into any project folder to reproduce the CADFinder look. Everything here is
 copy-paste CSS: no framework, no build step, no dependency. It is a **light, warm, quiet**
 system built for tools people stare at for hours.
 
@@ -17,7 +17,7 @@ Four rules the whole system follows. Break them and it stops looking like itself
 2. **Colour means something.** Navy is the product. Green means *matched*, rust means *differs*,
    grey means *nothing notable*. The orange from the logo is decoration only and never carries
    meaning, because at `3.2:1` it is not readable enough to.
-3. **One bold thing per screen.** Everything else stays grey-on-paper. On QRCAD's search screen
+3. **One bold thing per screen.** Everything else stays grey-on-paper. On CADFinder's search screen
    the bold thing is the explanation panel, not the 3D viewers.
 4. **Motion explains, never decorates.** One easing curve, short durations, and nothing moves
    unless it is showing what changed.
@@ -423,4 +423,4 @@ Deliberate omissions. If you add them back, it stops looking like this.
 
 ---
 
-*Parikalp Solutions Pvt Ltd · parikalp.com · design system as shipped in QRCAD 1.0.0, 2026-11-30*
+*Parikalp Solutions Pvt Ltd · parikalp.com · design system as shipped in CADFinder 1.0.0, 2026-11-30*

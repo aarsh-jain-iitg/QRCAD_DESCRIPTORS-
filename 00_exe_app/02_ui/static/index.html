@@ -3,10 +3,21 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>QRCAD</title>
+<title>CADFinder</title>
+<script>
+// Applied before first paint, so the page never flashes the wrong theme while app.js loads.
+(function () {
+  var t = localStorage.getItem("cadfinder-theme") ||
+          (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "paper");
+  if (t === "dark") document.documentElement.dataset.theme = "dark";
+})();
+</script>
 <link rel="icon" href="icon.ico">
 <script type="importmap">{"imports": {"three": "./vendor/three.module.js"}}</script>
 <style>
+/* Two themes, one palette: Paper is the logo's navy mark on cream; Navy is the logo's
+   cream mark on its own ink - the same two colours the Parikalp logo itself ships in
+   (logo.png / logo_light.png), just which one is the page and which is the ink. */
 :root {
   --bg: #F6F4EF;        /* warm paper, not glaring white */
   --panel: #FCFBF8;
@@ -15,21 +26,54 @@
   --line-strong: #CDC6B8;
   --ink: #1F2E4D;       /* logo navy, softened */
   --ink-soft: #586280;
-  --navy: #22385C;      /* primary buttons */
-  --on-navy: #F7F3EA;   /* logo ivory */
-  --seed: #D9692A;      /* the logo's orange seed: decoration only */
+  --navy: #22385C;      /* accent surface: primary buttons, selected states */
+  --on-navy: #F7F3EA;   /* logo ivory: text sitting on the accent surface */
+  --seed: #D9692A;      /* the logo's orange seed: decoration only, constant across themes */
   --good: #2C6649;  --good-bg: #E5EEE8;
   --bad: #9E412C;   --bad-bg: #F6E8E3;
   --neutral: #9AA2B4;
   --focus: #3D6FB6;
+  --hover: #F2EFE8;           /* nav links, buttons, level cards on hover */
+  --input-bg: #FFFEFB;        /* text inputs, the drop zone, unselected level cards */
+  --select-bg: #EAF0F7;       /* selected level, selected search hit */
+  --row-alt: #FAF8F4;         /* expanded table row */
+  --accent-hover: #2C4570;    /* primary button, pressed/hover */
+  --panel-rgb: 252, 251, 248; /* --panel as r,g,b: for a translucent panel over the 3-D viewer */
   --radius: 10px;
   --ease: cubic-bezier(.2, .8, .2, 1);   /* one curve for all motion: quick start, soft landing */
   --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
 }
+[data-theme="dark"] {
+  --bg: #16213A;
+  --panel: #1C2B4A;
+  --sunk: #243457;
+  --line: #32456B;
+  --line-strong: #44588A;
+  --ink: #F3EFE6;
+  --ink-soft: #ADB6CE;
+  --navy: #3D6FB6;
+  --on-navy: #F3EFE6;
+  --seed: #E68A4F;
+  --good: #7FD9AA;  --good-bg: #1E3A2C;
+  --bad: #EC9C86;   --bad-bg: #3A211C;
+  --neutral: #8089A3;
+  --focus: #6FA0E0;
+  --hover: #28395E;
+  --input-bg: #16223D;
+  --select-bg: #26406B;
+  --row-alt: #203259;
+  --accent-hover: #2F5996;
+  --panel-rgb: 28, 43, 74;
+}
 * { box-sizing: border-box; }
+.card, .step, nav.side, .levels label, input[type=text], input[type=number], select, .drop, .db, .viewer, table, th, td, .tag, .side-db {
+  transition: background .25s var(--ease), border-color .25s var(--ease), color .25s var(--ease);
+}
 [hidden] { display: none !important; }
 html, body { margin: 0; height: 100%; }
-body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--font); -webkit-font-smoothing: antialiased; }
+html { color-scheme: light dark; }
+body { background: var(--bg); color: var(--ink); font: 14px/1.5 var(--font); -webkit-font-smoothing: antialiased;
+  transition: background .25s var(--ease), color .25s var(--ease); }
 button, input, select { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; border-radius: 6px; }
 h1 { font-size: 22px; font-weight: 600; margin: 0 0 4px; letter-spacing: -0.01em; }
@@ -49,7 +93,7 @@ nav.side { background: var(--sunk); border-right: 1px solid var(--line); display
 .brand span { display: block; font-size: 14px; color: var(--ink-soft); }
 nav.side a { display: flex; align-items: center; gap: 10px; min-height: 40px; padding: 0 12px; border-radius: 8px; color: var(--ink); text-decoration: none; }
 nav.side a { transition: background .2s var(--ease), box-shadow .25s var(--ease), padding .2s var(--ease); }
-nav.side a:hover { background: #E6E2D9; padding-left: 15px; }
+nav.side a:hover { background: var(--hover); padding-left: 15px; }
 nav.side a[aria-current="page"] { background: var(--panel); box-shadow: inset 3px 0 0 var(--seed); font-weight: 600; }
 .side-foot { margin-top: auto; display: flex; flex-direction: column; gap: 2px; }
 .side-db { margin-top: 10px; padding: 12px 14px; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; font-size: 12px; color: var(--ink-soft); }
@@ -58,6 +102,17 @@ nav.side a[aria-current="page"] { background: var(--panel); box-shadow: inset 3p
 .side-db .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--neutral); }
 .side-db .dot.ready { background: var(--good); }
 .side-db .pills { display: flex; flex-wrap: wrap; gap: 4px; }
+
+/* theme toggle: a two-position switch, the seed dot as the moving thumb */
+.theme-switch { display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  margin-top: 10px; padding: 8px 10px; background: var(--panel); border: 1px solid var(--line);
+  border-radius: 10px; font-size: 12.5px; color: var(--ink-soft); }
+.theme-switch button { position: relative; width: 44px; height: 24px; border-radius: 99px; border: 1px solid var(--line-strong);
+  background: var(--sunk); cursor: pointer; padding: 0; flex: none; }
+.theme-switch button::after { content: ""; position: absolute; top: 2px; left: 2px; width: 18px; height: 18px; border-radius: 50%;
+  background: var(--seed); transition: left .2s var(--ease); box-shadow: 0 1px 2px rgba(0,0,0,.25); }
+.theme-switch button[aria-pressed="true"]::after { left: 22px; }
+.theme-switch button:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
 main { overflow: auto; padding: 28px 32px 48px; }
 section[data-page] { display: none; max-width: 1320px; }
 section[data-page].on { display: block; animation: page-in .32s var(--ease) both; }
@@ -71,14 +126,14 @@ section[data-page].on { display: block; animation: page-in .32s var(--ease) both
 .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
 input[type=text], input[type=number], select { transition: border-color .18s var(--ease), box-shadow .18s var(--ease); }
 input[type=text]:focus, input[type=number]:focus, select:focus { border-color: var(--navy); box-shadow: 0 0 0 3px rgba(61, 111, 182, .15); outline: none; }
-input[type=text], input[type=number], select { height: 40px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: #FFFEFB; }
+input[type=text], input[type=number], select { height: 40px; padding: 0 12px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--input-bg); color: var(--ink); }
 input[type=number] { width: 80px; }
 .btn { display: inline-flex; align-items: center; justify-content: center; white-space: nowrap; height: 40px; min-width: 44px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--line-strong); background: var(--panel); color: var(--ink); text-decoration: none; cursor: pointer; }
 .btn { transition: background .18s var(--ease), border-color .18s var(--ease), transform .12s var(--ease), box-shadow .2s var(--ease); }
-.btn:hover { background: #F2EFE8; }
+.btn:hover { background: var(--hover); }
 .btn:active:not(:disabled) { transform: scale(.97); }
 .btn.primary { background: var(--navy); border-color: var(--navy); color: var(--on-navy); font-weight: 600; }
-.btn.primary:hover { background: #2C4570; box-shadow: 0 4px 12px rgba(34, 56, 92, .22); transform: translateY(-1px); }
+.btn.primary:hover { background: var(--accent-hover); box-shadow: 0 4px 12px rgba(34, 56, 92, .22); transform: translateY(-1px); }
 .btn.quiet { border-color: transparent; background: transparent; color: var(--ink-soft); }
 .btn.quiet:hover { background: var(--sunk); color: var(--ink); }
 .btn:disabled { opacity: .5; cursor: default; }
@@ -108,18 +163,18 @@ input[type=number] { width: 80px; }
 /* level picker */
 .levels { display: grid; grid-template-columns: repeat(4, 1fr); border: 1px solid var(--line-strong); border-radius: var(--radius); overflow: hidden; margin: 8px 0 14px; }
 .levels label { transition: background .22s var(--ease), box-shadow .25s var(--ease); }
-.levels label:hover { background: #F5F2EC; }
-.levels label { position: relative; padding: 12px 14px; cursor: pointer; border-left: 1px solid var(--line); background: #FFFEFB; }
+.levels label:hover { background: var(--hover); }
+.levels label { position: relative; padding: 12px 14px; cursor: pointer; border-left: 1px solid var(--line); background: var(--input-bg); }
 .levels label:first-child { border-left: 0; }
 .levels input { position: absolute; opacity: 0; }
-.levels label:has(input:checked) { background: #EAF0F7; box-shadow: inset 0 -3px 0 var(--navy); }
+.levels label:has(input:checked) { background: var(--select-bg); box-shadow: inset 0 -3px 0 var(--navy); }
 .levels label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
 .levels b { display: block; }
 .levels span { display: block; font-size: 12.5px; color: var(--ink-soft); }
 .levels .built { position: absolute; top: 10px; right: 12px; font-size: 12px; color: var(--good); }
 .progress { height: 8px; background: var(--sunk); border-radius: 99px; overflow: hidden; margin: 10px 0 6px; }
 .progress i { display: block; height: 100%; width: 0; border-radius: 99px; transition: width .6s var(--ease);
-  background: linear-gradient(90deg, var(--navy) 0%, #3E5C8A 50%, var(--navy) 100%) 0 0 / 200% 100%; animation: sheen 1.6s linear infinite; }
+  background: linear-gradient(90deg, var(--navy) 0%, var(--accent-hover) 50%, var(--navy) 100%) 0 0 / 200% 100%; animation: sheen 1.6s linear infinite; }
 @keyframes sheen { to { background-position: -200% 0; } }
 .msg { min-height: 20px; }
 .msg.error { color: var(--bad); }
@@ -127,22 +182,22 @@ details.fails summary { cursor: pointer; color: var(--ink-soft); }
 details.fails li { font-size: 12.5px; }
 
 /* search */
-.drop { border: 1.5px dashed var(--line-strong); border-radius: var(--radius); padding: 18px; text-align: center; background: #FFFEFB; cursor: pointer; }
+.drop { border: 1.5px dashed var(--line-strong); border-radius: var(--radius); padding: 18px; text-align: center; background: var(--input-bg); cursor: pointer; }
 .drop { transition: border-color .2s var(--ease), background .2s var(--ease), transform .2s var(--ease); }
 .drop:hover { border-color: var(--navy); }
-.drop.over { border-color: var(--navy); background: #EEF2F8; transform: scale(1.01); }
+.drop.over { border-color: var(--navy); background: var(--select-bg); transform: scale(1.01); }
 .viewers { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 16px; }
-.viewer { position: relative; height: 340px; background: linear-gradient(#FBFAF7, #EFECE5); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
+.viewer { position: relative; height: 340px; background: linear-gradient(var(--panel), var(--sunk)); border: 1px solid var(--line); border-radius: var(--radius); overflow: hidden; }
 .viewer canvas { display: block; }
 .viewer .cap { position: absolute; left: 12px; top: 10px; font-size: 12.5px; color: var(--ink-soft); pointer-events: none; max-width: 80%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .viewer .tools { position: absolute; right: 8px; top: 6px; display: flex; gap: 4px; }
-.viewer .tools .btn { height: 32px; min-width: 32px; padding: 0 10px; font-size: 12.5px; background: rgba(252,251,248,.85); }
+.viewer .tools .btn { height: 32px; min-width: 32px; padding: 0 10px; font-size: 12.5px; background: rgba(var(--panel-rgb), .85); }
 .results { display: grid; grid-template-columns: minmax(300px, 380px) 1fr; gap: 16px; align-items: start; }
 .hits { list-style: none; margin: 0; padding: 0; }
 .hits li button { width: 100%; display: grid; grid-template-columns: 28px 1fr auto; gap: 10px; align-items: center; min-height: 52px; padding: 8px 10px; text-align: left; border: 0; border-radius: 8px; background: transparent; cursor: pointer; }
 .hits li button { transition: background .18s var(--ease), transform .18s var(--ease); }
 .hits li button:hover { background: var(--sunk); transform: translateX(2px); }
-.hits li button[aria-selected="true"] { background: #EAF0F7; }
+.hits li button[aria-selected="true"] { background: var(--select-bg); }
 .hits .rk { color: var(--ink-soft); font-variant-numeric: tabular-nums; }
 .hits .nm { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .hits .sc { font-weight: 600; font-variant-numeric: tabular-nums; }
@@ -167,9 +222,9 @@ th, td { text-align: left; padding: 9px 10px; border-top: 1px solid var(--line);
 th { font-weight: 600; font-size: 12.5px; color: var(--ink-soft); border-top: 0; }
 tr.click { cursor: pointer; }
 tr.click td { transition: background .15s var(--ease); }
-tr.click:hover td { background: #F4F1EA; }
+tr.click:hover td { background: var(--hover); }
 tr.detail td { animation: rise .3s var(--ease) both; }
-tr.detail td { background: #FAF8F4; }
+tr.detail td { background: var(--row-alt); }
 .status-success { color: var(--good); } .status-failed { color: var(--bad); } .status-pending { color: var(--ink-soft); }
 
 /* descriptor cards */
@@ -232,7 +287,7 @@ tr.detail td { background: #FAF8F4; }
 <body>
 <div class="app">
   <nav class="side" aria-label="Main">
-    <div class="brand" id="brand"><img src="logo.png" alt="Parikalp"><b>QRCAD</b><span>CAD part search</span></div>
+    <div class="brand" id="brand"><img src="logo.png" alt="Parikalp" class="logo-mark"><b>CADFinder</b><span>CAD part search</span></div>
     <a href="#home" data-nav="home">Home</a>
     <a href="#database" data-nav="database">Databases</a>
     <a href="#search" data-nav="search">Search</a>
@@ -243,6 +298,9 @@ tr.detail td { background: #FAF8F4; }
       <a href="#contact" data-nav="contact">Contact &amp; support</a>
       <a href="#" id="tourAgain">Take the tour</a>
       <div class="side-db" id="sideDb">No database selected</div>
+      <div class="theme-switch"><span id="themeLabel">Paper theme</span>
+        <button id="themeToggle" type="button" role="switch" aria-checked="false" aria-pressed="false"
+          aria-label="Switch to the Navy theme" title="Switch theme"></button></div>
     </div>
   </nav>
 
@@ -250,7 +308,7 @@ tr.detail td { background: #FAF8F4; }
     <!-- HOME -->
     <section data-page="home">
       <div class="head"><h1>Find parts that look alike</h1>
-        <p class="soft">Point QRCAD at a folder of STL files, build its cache once, then search it with any part.</p></div>
+        <p class="soft">Point CADFinder at a folder of STL files, build its cache once, then search it with any part.</p></div>
       <div class="steps" id="steps"></div>
       <div class="card" style="margin-top:16px"><h2>Recent databases</h2><div id="recent"></div></div>
     </section>
@@ -337,24 +395,21 @@ tr.detail td { background: #FAF8F4; }
     <!-- DESCRIPTOR GUIDE -->
     <section data-page="guide">
       <div class="head"><h1>What the descriptors mean</h1>
-        <p class="soft">QRCAD measures 15 separate things about a part's shape. Each card shows what one of
+        <p class="soft">CADFinder measures 15 separate things about a part's shape. Each card shows what one of
           them looks at, and what it cannot see. Click a card to turn it over.</p></div>
       <div class="deck" id="deck"></div>
     </section>
 
     <!-- CONTACT -->
     <section data-page="contact">
-      <div class="head"><h1>Contact &amp; support</h1><p class="soft">Questions, a part QRCAD gets wrong, or a feature you need: get in touch.</p></div>
+      <div class="head"><h1>Contact &amp; support</h1><p class="soft">Questions, a part CADFinder gets wrong, or a feature you need: get in touch.</p></div>
       <div class="card contact">
-        <img src="aarsh.jpg" alt="Aarsh Jain">
+        <img src="logo.png" alt="Parikalp Solutions Pvt Ltd" class="logo-mark">
         <div>
-          <h2 style="font-size:20px;margin:0">Aarsh Jain</h2>
-          <p class="soft">Founder and CEO, Parikalp Solutions Pvt Ltd</p>
+          <h2 style="font-size:20px;margin:0">Parikalp Solutions Pvt Ltd</h2>
+          <p class="soft">We answer every message about CADFinder.</p>
           <dl>
-            <dt>Phone</dt><dd><a href="tel:+919909201117">+91 99092 01117</a></dd>
-            <dt>Email</dt><dd><a href="mailto:aarshjain17@gmail.com">aarshjain17@gmail.com</a><br>
-              <a href="mailto:parikalp.me@gmail.com">parikalp.me@gmail.com</a><br>
-              <a href="mailto:aarsh.jain@iitg.ac.in">aarsh.jain@iitg.ac.in</a></dd>
+            <dt>Email</dt><dd><a href="mailto:support@parikalp.com">support@parikalp.com</a></dd>
             <dt>Website</dt><dd><a href="https://parikalp.com" target="_blank" rel="noopener">parikalp.com</a></dd>
           </dl>
         </div>

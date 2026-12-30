@@ -98,6 +98,10 @@ def _styles() -> dict[str, ParagraphStyle]:
     )
     return {
         "body": body,
+        "doc_title": ParagraphStyle(
+            "doc_title", parent=body, fontName="Helvetica-Bold", fontSize=16, leading=20,
+            textColor=INK, alignment=0, spaceAfter=10, keepWithNext=True,
+        ),
         "h1": ParagraphStyle(
             "h1", parent=body, fontName="Helvetica-Bold", fontSize=13.5, leading=17,
             textColor=INK, alignment=0, spaceBefore=16, spaceAfter=8,
@@ -362,7 +366,8 @@ class ReportDoc(SimpleDocTemplate):
 
 
 # ── BUILD ─────────────────────────────────────────────────────────────────────
-def build(md_path: Path, out_pdf: Path, with_toc: bool = True) -> Path:
+def build(md_path: Path, out_pdf: Path, with_toc: bool = True,
+          with_cover: bool = True) -> Path:
     """Render the markdown report to a PDF and return the path written."""
     st = _styles()
     blocks = parse(md_path.read_text(encoding="utf-8"))
@@ -376,7 +381,9 @@ def build(md_path: Path, out_pdf: Path, with_toc: bool = True) -> Path:
         firstLineIndent=0, leftIndent=18, )]
     toc.dotsMinLevel = 0
 
-    story = cover(abstract, st)
+    story = cover(abstract, st) if with_cover else [
+        Paragraph(TITLE, st["doc_title"]), Spacer(1, 2), Paragraph(inline(abstract), st["body"]),
+        Spacer(1, 4)]
     if with_toc:                      # a contents page earns its place only in a long report
         story += [Paragraph("Contents", st["h1"]), Spacer(1, 4), toc, PageBreak()]
     story += story_from(blocks, st)
@@ -388,7 +395,11 @@ def build(md_path: Path, out_pdf: Path, with_toc: bool = True) -> Path:
         title=f"{TITLE} - {SUBTITLE}", author="Aarsh Jain",
         subject=PROJECT_TAG, creator="scripts/make_report_pdf.py",
     )
-    doc.multiBuild(story, onFirstPage=blank_page, onLaterPages=furniture)
+    if with_toc:
+        doc.multiBuild(story, onFirstPage=blank_page, onLaterPages=furniture)
+    else:                             # no TOC to settle; multiBuild would loop on the notifies
+        doc.build(story, onFirstPage=blank_page if with_cover else furniture,
+                  onLaterPages=furniture)
     return out_pdf
 
 
@@ -403,6 +414,7 @@ def main() -> int:
     ap.add_argument("--ink", help="body text colour, e.g. #101828 for a darker read")
     ap.add_argument("--no-toc", action="store_true", help="skip the contents page")
     ap.add_argument("--head", help="running header (default: title . subtitle)")
+    ap.add_argument("--no-cover", action="store_true", help="plain document, no cover page")
     args = ap.parse_args()
     # keep the default header for the unaltered cover, so the long report renders as before
     head = args.head or (RUNNING_HEAD if args.title == TITLE and args.subtitle == SUBTITLE
@@ -414,7 +426,7 @@ def main() -> int:
     if not args.md.exists():
         print(f"missing source: {args.md}")
         return 1
-    out = build(args.md, args.out, with_toc=not args.no_toc)
+    out = build(args.md, args.out, with_toc=not args.no_toc, with_cover=not args.no_cover)
     print(f"wrote {out} ({out.stat().st_size / 1024:.0f} KB)")
     return 0
 
@@ -442,4 +454,5 @@ if __name__ == "__main__":
 #   2026-12-06  Initial implementation
 #   2026-12-18  --title/--subtitle/--tag/--date, so a second document can reuse it
 #   2026-12-18  --ink and --no-toc, for a short, darker-set note
+#   2026-12-18  --no-cover, for a plain note with no cover page
 # ==============================================================================

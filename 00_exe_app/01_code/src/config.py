@@ -293,7 +293,7 @@ def load_config(path: Path = DEFAULT_CONFIG, root: Path = ROOT_DIR) -> Config:
 #
 # CHANGELOG:
 #   2026-09-23  Initial implementation
-#   2026-11-27  QRCAD app: index_dir field; workers = 0 uses every core that fits in RAM
+#   2026-11-27  CADFinder app: index_dir field; workers = 0 uses every core that fits in RAM
 #   2026-12-06  size the pool from memory still free, and from the commit limit too:
 #               13 workers x 858 MB exhausted commit on a 16 GB machine mid-build
 # ==============================================================================

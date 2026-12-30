@@ -225,15 +225,15 @@ ladder, on 299 parts × 2 augmentations with a cluster bootstrap by part:
 |---|---|---|---|---|---|
 | L0 | Plain fused cosine | 0.774 | [0.742, 0.805] | 0.654 | 0.957 |
 | L1 | Per-block weighted distance | 0.843 | [0.816, 0.869] | 0.722 | 0.997 |
-| L1r | L1 with reliability weighting | 0.874 | [0.850, 0.896] | 0.764 | 1.000 |
+| L1r | Reciprocal rank fusion of the 15 block rankings | 0.874 | [0.850, 0.896] | 0.764 | 1.000 |
 | L2 | Exponent-tuned (p* = 1, so L2 = L1) | 0.843 | [0.817, 0.869] | 0.722 | 0.997 |
 | L3 | Full likelihood score | 0.869 | [0.845, 0.892] | 0.753 | 1.000 |
 
 **The gate verdict is borderline and the project is paused on it.** H1 (L3 beats L1) has raw
 Wilcoxon p = 0.030, which Holm correction over the five listed comparisons pushes to 0.059;
 because L2 collapsed onto L1 the family contains a duplicate, and over the four distinct
-comparisons Holm gives 0.030. L1r — the cheap option, reliability weighting without the
-likelihood machinery — scores *higher* than L3 at 0.874, and L1r against L3 was never tested.
+comparisons Holm gives 0.030. L1r — plain reciprocal rank fusion over the 15 block
+rankings, with none of the likelihood machinery — scores *higher* than L3 at 0.874, and L1r against L3 was never tested.
 That comparison is the one that decides whether Phase 6 is worth building.
 
 The reliability measurement is the other substantive result. Four blocks fail the ε_b < 0.2

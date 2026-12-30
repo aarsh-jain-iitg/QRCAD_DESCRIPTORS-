@@ -1,14 +1,14 @@
-# Compile installer.iss into QRCAD_Setup_<version>.exe with Inno Setup.
+# Compile installer.iss into CADFinder_Setup_<version>.exe with Inno Setup.
 # Runs on its own (about a minute) or as the last step of build.ps1.
 #   powershell -ExecutionPolicy Bypass -File 00_exe_app\03_exe\make_installer.ps1
 # Needs Inno Setup 6: winget install JRSoftware.InnoSetup
 
-param([string]$AppVersion = "1.1.0")
+param([string]$AppVersion = "1.3.0")
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 
-if (-not (Test-Path (Join-Path $here "QRCAD\QRCAD.exe"))) {
-  throw "03_exe\QRCAD\QRCAD.exe not found: run build.ps1 first"
+if (-not (Test-Path (Join-Path $here "CADFinder\CADFinder.exe"))) {
+  throw "03_exe\CADFinder\CADFinder.exe not found: run build.ps1 first"
 }
 
 # ISCC is not on PATH after a winget install, so look where it actually lands
@@ -23,7 +23,7 @@ if (-not $iscc) {
   return
 }
 
-$setup = Join-Path $here "QRCAD_Setup_$AppVersion.exe"
+$setup = Join-Path $here "CADFinder_Setup_$AppVersion.exe"
 # a setup exe that was just run can still be locked, and ISCC then fails with a bare exit code 2
 if (Test-Path $setup) {
   try { Remove-Item $setup -Force -ErrorAction Stop }

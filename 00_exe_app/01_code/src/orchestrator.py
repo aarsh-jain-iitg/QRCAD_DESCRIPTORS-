@@ -687,6 +687,6 @@ def evaluate(cfg: Config) -> dict[str, Any]:
 #   2026-10-29  build(progress=...) callback; rank_vectors() split out of query() for batch search
 #   2026-12-06  stl_problem(): reject empty, truncated and corrupt files during
 #               discovery, before they reach a worker
-#   2026-11-27  QRCAD app: per-level index_dir, prune keeps all descriptors' keys,
+#   2026-11-27  CADFinder app: per-level index_dir, prune keeps all descriptors' keys,
 #               checkpoint every CHECKPOINT_EVERY files, cancel event, tqdm dropped
 # ==============================================================================

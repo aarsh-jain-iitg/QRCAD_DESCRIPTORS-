@@ -1,4 +1,4 @@
-# QRCAD retrieval pipeline settings. Paths are relative to the repo root.
+# CADFinder retrieval pipeline settings. Paths are relative to the repo root.
 # Descriptor defaults are the values of CAD_Descriptors_Explained.pdf.
 
 [paths]

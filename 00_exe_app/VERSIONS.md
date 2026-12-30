@@ -85,6 +85,24 @@ of hardcoding 5/4/9); new harnesses `scripts/eval_psb.py`, `scripts/eval_void.py
   statistics are fitted transductively as the app fits them, and drop-one ablation cannot detect a
   jointly redundant group - cutting four blocks instead of two erases the gain entirely.
 
+### Corrections (2026-12-29)
+
+The text above is kept as written. Two of its figures are wrong:
+
+- **Curvature's cost is 3252 ms a mesh, not 1465.** 3252 ms is the figure that gives 56 % of Maximum's
+  5798 ms. 1465 ms came from a different part set, the same-part benchmark.
+- **The same-part gain at Maximum is 0.985 to 0.990, not 0.974 to 0.990.** Two candidate parts are
+  practically identical and rounding decided which ranked first. With such ties counted as correct:
+
+| Level | 1.3.0 | 1.4.0 |
+|---|---|---|
+| Fast | 0.799 | 0.918 |
+| Balanced | 0.931 | 0.972 |
+| High | 0.974 | 0.979 |
+| Maximum | 0.985 | 0.990 |
+
+  High and Maximum are therefore unchanged within noise; the Fast and Balanced gains hold.
+
 ---
 
 ## 1.3.0 — 2026-12-16

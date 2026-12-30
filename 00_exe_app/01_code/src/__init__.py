@@ -3,7 +3,7 @@
 FILE: __init__.py  (src)
 ================================================================================
 PURPOSE:
-    Marks src/ as the QRCAD package (descriptors, preprocessing, cache,
+    Marks src/ as the CADFinder package (descriptors, preprocessing, cache,
     database, compression, orchestrator, report).
 
 INPUTS:

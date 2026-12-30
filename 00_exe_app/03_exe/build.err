@@ -1,8 +1,8 @@
 Nuitka-Options: Used command line options:
-Nuitka-Options:   --mode=standalone --msvc=latest --assume-yes-for-downloads --low-memory --jobs=6 --include-package=src --include-package=trimesh --include-package-data=trimesh --include-package=gudhi --include-package=robust_laplacian --include-package=faiss --include-package=embreex --include-package=scipy.sparse.csgraph --include-package=scipy.sparse.linalg --include-package=scipy.spatial --include-package=scipy.special --report=nuitka-report.xml --nofollow-import-to=torch,matplotlib,tkinter,pytest,IPython,pandas,sklearn,PIL,lxml --include-data-dir=C:\Users\aarsh\Desktop\PARIKALP\NEW_QCAD\00_exe_app\02_ui\static=static --include-data-files=C:\Users\aarsh\Desktop\PARIKALP\NEW_QCAD\00_exe_app\01_code\src\config.toml=src\config.toml --windows-console-mode=disable --windows-icon-from-ico=~\Desktop\PARIKALP\NEW_QCAD\00_exe_app\02_ui\static\icon.ico --company-name="Parikalp Solutions Pvt Ltd" --product-name=QRCAD --file-version=1.1.0 --product-version=1.1.0 --file-description="QRCAD CAD part search" --output-filename=QRCAD.exe --output-dir=~\Desktop\PARIKALP\NEW_QCAD\00_exe_app\03_exe ~\Desktop\PARIKALP\NEW_QCAD\00_exe_app\02_ui\desktop.py
+Nuitka-Options:   --mode=standalone --msvc=latest --assume-yes-for-downloads --low-memory --jobs=6 --include-package=src --include-package=trimesh --include-package-data=trimesh --include-package=gudhi --include-package=robust_laplacian --include-package=faiss --include-package=embreex --include-package=scipy.sparse.csgraph --include-package=scipy.sparse.linalg --include-package=scipy.spatial --include-package=scipy.special --report=nuitka-report.xml --nofollow-import-to=torch,matplotlib,tkinter,pytest,IPython,pandas,sklearn,PIL,lxml --include-data-dir=C:\Users\aarsh\Desktop\PARIKALP\NEW_QCAD\00_exe_app\02_ui\static=static --include-data-files=C:\Users\aarsh\Desktop\PARIKALP\NEW_QCAD\00_exe_app\01_code\src\config.toml=src\config.toml --windows-console-mode=disable --windows-icon-from-ico=~\Desktop\PARIKALP\NEW_QCAD\00_exe_app\02_ui\static\icon.ico --company-name="Parikalp Solutions Pvt Ltd" --product-name=CADFinder --file-version=1.3.0 --product-version=1.3.0 --file-description="CADFinder CAD part search" --output-filename=CADFinder.exe --output-dir=~\Desktop\PARIKALP\NEW_QCAD\00_exe_app\03_exe ~\Desktop\PARIKALP\NEW_QCAD\00_exe_app\02_ui\desktop.py
 Nuitka: Starting Python compilation with:
 Nuitka:   Version '4.4' on Python 3.12 (flavor 'CPython Official') commercial grade 'not installed'.
-Nuitka:WARNING: Nuitka '4.4' is older than the latest stable release '4.4.1'.
+Nuitka:WARNING: Nuitka '4.4' is older than the latest stable release '4.4.3'.
 Nuitka:WARNING:     Complex topic! More information can be found at [94mhttps://nuitka.net/info/outdated-nuitka-version.html[0m
 Nuitka-Plugins:WARNING: anti-bloat: Undesirable import of 'unittest' in 'faiss.contrib.evaluation' (at '~\AppData\Local\Programs\Python\Python312\Lib\site-packages\faiss\contrib\evaluation.py:7') encountered. It may slow down compilation.
 Nuitka-Plugins:WARNING:     Complex topic! More information can be found at [94mhttps://nuitka.net/info/unwanted-module.html[0m
@@ -40,20 +40,24 @@ Nuitka: Running C compilation via Scons.
 Nuitka-Scons: MSVC version resolved to 14.3.
 Nuitka-Scons: Backend C compiler: cl (cl 14.3).
 Nuitka-Scons: Backend C linking with 1820 files (no progress information available for this stage).
-Nuitka-Scons: Compiled 1820 C files using clcache with 1192 cache hits and 628 cache misses.
-Nuitka-Postprocessing:WARNING: Failed to add resources to file 'C:\Users\aarsh\Desktop\PARIKALP\NEW_QCAD\00_exe_app\03_exe\desktop.dist\QRCAD.exe' in attempt 1 with error code 22.
-Disable Anti-Virus, e.g. Windows Defender for build folders.
-Retrying after a delay of 1 seconds.
-Nuitka-Postprocessing:WARNING: Succeeded with add resources to file 'C:\Users\aarsh\Desktop\PARIKALP\NEW_QCAD\00_exe_app\03_exe\desktop.dist\QRCAD.exe' in attempt 2.
+Nuitka-Scons: Compiled 1820 C files using clcache with 1820 cache hits and 0 cache misses.
 Nuitka-Postprocessing: Adding 7 icon(s) from icon file 'C:\Users\aarsh\Desktop\PARIKALP\NEW_QCAD\00_exe_app\02_ui\static\icon.ico'.
-Nuitka-Postprocessing:WARNING: Failed to add resources to file 'C:\Users\aarsh\Desktop\PARIKALP\NEW_QCAD\00_exe_app\03_exe\desktop.dist\QRCAD.exe' in attempt 1 with error code 22.
+Nuitka-Postprocessing:WARNING: Failed to add resources to file 'C:\Users\aarsh\Desktop\PARIKALP\NEW_QCAD\00_exe_app\03_exe\desktop.dist\CADFinder.exe' in attempt 1 with error code 22.
 Disable Anti-Virus, e.g. Windows Defender for build folders.
 Retrying after a delay of 1 seconds.
-Nuitka-Postprocessing:WARNING: Succeeded with add resources to file 'C:\Users\aarsh\Desktop\PARIKALP\NEW_QCAD\00_exe_app\03_exe\desktop.dist\QRCAD.exe' in attempt 2.
-Nuitka-Postprocessing:WARNING: Failed to add resources to file 'C:\Users\aarsh\Desktop\PARIKALP\NEW_QCAD\00_exe_app\03_exe\desktop.dist\QRCAD.exe' in attempt 1 with error code 22.
+Nuitka-Postprocessing:WARNING: Succeeded with add resources to file 'C:\Users\aarsh\Desktop\PARIKALP\NEW_QCAD\00_exe_app\03_exe\desktop.dist\CADFinder.exe' in attempt 2.
+Nuitka-Postprocessing:WARNING: Failed to add resources to file 'C:\Users\aarsh\Desktop\PARIKALP\NEW_QCAD\00_exe_app\03_exe\desktop.dist\CADFinder.exe' in attempt 1 with error code 22.
 Disable Anti-Virus, e.g. Windows Defender for build folders.
 Retrying after a delay of 1 seconds.
-Nuitka-Postprocessing:WARNING: Succeeded with add resources to file 'C:\Users\aarsh\Desktop\PARIKALP\NEW_QCAD\00_exe_app\03_exe\desktop.dist\QRCAD.exe' in attempt 2.
+Nuitka-Postprocessing:WARNING: Succeeded with add resources to file 'C:\Users\aarsh\Desktop\PARIKALP\NEW_QCAD\00_exe_app\03_exe\desktop.dist\CADFinder.exe' in attempt 2.
+Nuitka-Postprocessing:WARNING: Failed to add resources to file 'C:\Users\aarsh\Desktop\PARIKALP\NEW_QCAD\00_exe_app\03_exe\desktop.dist\CADFinder.exe' in attempt 1 with error code 22.
+Disable Anti-Virus, e.g. Windows Defender for build folders.
+Retrying after a delay of 1 seconds.
+Nuitka-Postprocessing:WARNING: Succeeded with add resources to file 'C:\Users\aarsh\Desktop\PARIKALP\NEW_QCAD\00_exe_app\03_exe\desktop.dist\CADFinder.exe' in attempt 2.
+Nuitka-Postprocessing:WARNING: Failed to add resources to file 'C:\Users\aarsh\Desktop\PARIKALP\NEW_QCAD\00_exe_app\03_exe\desktop.dist\CADFinder.exe' in attempt 1 with error code 22.
+Disable Anti-Virus, e.g. Windows Defender for build folders.
+Retrying after a delay of 1 seconds.
+Nuitka-Postprocessing:WARNING: Succeeded with add resources to file 'C:\Users\aarsh\Desktop\PARIKALP\NEW_QCAD\00_exe_app\03_exe\desktop.dist\CADFinder.exe' in attempt 2.
 Nuitka-Options: Included data file 'src\config.toml' due to specified data file 'C:\Users\aarsh\Desktop\PARIKALP\NEW_QCAD\00_exe_app\01_code\src\config.toml=src\config.toml' on command line.
 Nuitka-Options: Included 39 data files due to specified data dir 'C:\Users\aarsh\Desktop\PARIKALP\NEW_QCAD\00_exe_app\02_ui\static' on command line.
 Nuitka-Options: Included 23 data files due to package 'trimesh' package data.
@@ -67,5 +71,5 @@ Nuitka-Plugins:data-files: Included data file 'webview\js\lib\dom_json.js' due t
 Nuitka-Plugins:data-files: Included data file 'webview\js\lib\polyfill.js' due to package data directory 'js' for 'webview'.
 Nuitka-Plugins:data-files: Included data file 'webview\lib\pywebview-android.jar' due to package data directory 'lib' for 'webview'.
 Nuitka: Keeping build directory 'C:\Users\aarsh\Desktop\PARIKALP\NEW_QCAD\00_exe_app\03_exe\desktop.build'.
-Nuitka: Successfully created '~\Desktop\PARIKALP\NEW_QCAD\00_exe_app\03_exe\desktop.dist\QRCAD.exe'.
+Nuitka: Successfully created '~\Desktop\PARIKALP\NEW_QCAD\00_exe_app\03_exe\desktop.dist\CADFinder.exe'.
 Nuitka-Reports: Compilation report written to file 'nuitka-report.xml'.

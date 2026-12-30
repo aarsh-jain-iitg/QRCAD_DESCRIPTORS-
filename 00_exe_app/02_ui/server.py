@@ -3,15 +3,15 @@
 FILE: server.py
 ================================================================================
 PURPOSE:
-    Local Flask server behind the QRCAD desktop window. A "database" is any
+    Local Flask server behind the CADFinder desktop window. A "database" is any
     folder of STL files with its own cache. Builds run at one of four levels
     (src/levels.py); search and batch search use the chosen level's index and
     return every hit with per-descriptor scores and plain-language reasons.
 
 INPUTS:
     - HTTP requests from the UI (static/), bound to 127.0.0.1 only.
-    - QRCAD_HOME environment variable (optional): where caches and state live;
-      default %LOCALAPPDATA%\\QRCAD (or ~/.qrcad).
+    - CADFINDER_HOME environment variable (optional): where caches and state live;
+      default %LOCALAPPDATA%\\CADFinder (or ~/.cadfinder).
 
 OUTPUTS:
     - <home>/db/<db_id>/{<folder>/vectors.npz, _index_<level>/...}
@@ -52,9 +52,18 @@ CODE_DIR = UI_DIR.parent / "01_code"                     # dev layout; in the ex
 if CODE_DIR.is_dir() and str(CODE_DIR) not in sys.path:
     sys.path.insert(0, str(CODE_DIR))
 STATIC_DIR = UI_DIR / "static"
-HOME_DIR = Path(os.environ.get("QRCAD_HOME") or
-                (Path(os.environ["LOCALAPPDATA"]) / "QRCAD" if "LOCALAPPDATA" in os.environ
-                 else Path.home() / ".qrcad"))
+HOME_DIR = Path(os.environ.get("CADFINDER_HOME") or
+                (Path(os.environ["LOCALAPPDATA"]) / "CADFinder" if "LOCALAPPDATA" in os.environ
+                 else Path.home() / ".cadfinder"))
+# The app was QRCAD up to 1.1.0. Carry its databases, history and built caches over rather than
+# making the user rebuild them; only when the new folder does not exist yet, so this runs once.
+_OLD_HOME = (Path(os.environ["LOCALAPPDATA"]) / "QRCAD" if "LOCALAPPDATA" in os.environ
+             else Path.home() / ".qrcad")
+if not HOME_DIR.exists() and _OLD_HOME.is_dir():
+    try:
+        _OLD_HOME.rename(HOME_DIR)
+    except OSError:
+        pass                                  # in use or across volumes: start fresh, lose nothing
 DB_CACHE_DIR = HOME_DIR / "db"
 APP_DIR = HOME_DIR / "app"
 STATE_FILE = APP_DIR / "state.json"
@@ -78,7 +87,7 @@ BATCH_TOP_K = 5
 SAFE_NAME = re.compile(r"[^A-Za-z0-9._ -]")
 DEFAULT_LEVEL = "balanced"
 
-logger = logging.getLogger("qrcad")
+logger = logging.getLogger("cadfinder")
 app = Flask(__name__, static_folder=None)
 app.config["MAX_CONTENT_LENGTH"] = MAX_UPLOAD_MB * 1024 * 1024
 app.config["SEND_FILE_MAX_AGE_DEFAULT"] = 0      # UI files always fresh after an update
@@ -602,7 +611,7 @@ if __name__ == "__main__":
 # END OF FILE: server.py
 # ==============================================================================
 # SUMMARY:
-#   Local Flask API for QRCAD: folder databases, 4-level cache builds with
+#   Local Flask API for CADFinder: folder databases, 4-level cache builds with
 #   cancel, single / batch search with per-descriptor reasons, history.
 #
 # USAGE EXAMPLE:
@@ -617,5 +626,5 @@ if __name__ == "__main__":
 # CHANGELOG:
 #   2026-11-27  Initial implementation, from NEW_QCAD/app.py (2026-10-29):
 #               levels, cancel, reasons on every hit (batch too), app data in
-#               %LOCALAPPDATA%\QRCAD, pywebview folder dialog
+#               %LOCALAPPDATA%\CADFinder, pywebview folder dialog
 # ==============================================================================

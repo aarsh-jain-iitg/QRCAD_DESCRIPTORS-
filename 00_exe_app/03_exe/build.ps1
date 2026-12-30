@@ -1,7 +1,9 @@
-# Build QRCAD.exe with Nuitka (Python compiled to C: the shipped folder holds no .py source).
+# Build CADFinder.exe with Nuitka (Python compiled to C: the shipped folder holds no .py source).
 # Run from anywhere:  powershell -ExecutionPolicy Bypass -File 00_exe_app\03_exe\build.ps1
-# Output: 00_exe_app\03_exe\desktop.dist\  ->  renamed to QRCAD\ (zip it and send it).
+# Output: 00_exe_app\03_exe\desktop.dist\  ->  renamed to CADFinder\ (zip it and send it).
 # Needs: pip install nuitka pywebview, plus MSVC Build Tools (or Nuitka offers MinGW).
+
+param([string]$AppVersion = "1.4.0")   # the one place the version is written; passed on to the installer
 
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
@@ -25,24 +27,24 @@ python -m nuitka `
   --include-data-files="$app\01_code\src\config.toml=src\config.toml" `
   --windows-console-mode=disable `
   --windows-icon-from-ico="$app\02_ui\static\icon.ico" `
-  --company-name="Parikalp Solutions Pvt Ltd" --product-name=QRCAD --file-version=1.1.0 --product-version=1.1.0 `
-  --file-description="QRCAD CAD part search" `
-  --output-filename=QRCAD.exe `
+  --company-name="Parikalp Solutions Pvt Ltd" --product-name=CADFinder --file-version=$AppVersion --product-version=$AppVersion `
+  --file-description="CADFinder CAD part search" `
+  --output-filename=CADFinder.exe `
   --output-dir="$here" `
   "$app\02_ui\desktop.py"
 if ($LASTEXITCODE -ne 0) { throw "Nuitka failed ($LASTEXITCODE)" }
 
-$dist = Join-Path $here "QRCAD"
+$dist = Join-Path $here "CADFinder"
 # a running copy of the previous build locks its own DLLs
-Get-Process -Name QRCAD -ErrorAction SilentlyContinue | Stop-Process -Force -Confirm:$false
+Get-Process -Name CADFinder -ErrorAction SilentlyContinue | Stop-Process -Force -Confirm:$false
 if (Test-Path $dist) { Start-Sleep 1; Remove-Item -Recurse -Force $dist }
-Rename-Item (Join-Path $here "desktop.dist") "QRCAD"
+Rename-Item (Join-Path $here "desktop.dist") "CADFinder"
 
 # Optional code signing: removes "Unknown publisher" and, with an OV/EV certificate,
-# the SmartScreen warning. Set QRCAD_SIGN_PFX (+ QRCAD_SIGN_PASS) or QRCAD_SIGN_THUMBPRINT.
-& (Join-Path $here "sign.ps1") -Path "$dist\QRCAD.exe"
+# the SmartScreen warning. Set CADFINDER_SIGN_PFX (+ CADFINDER_SIGN_PASS) or CADFINDER_SIGN_THUMBPRINT.
+& (Join-Path $here "sign.ps1") -Path "$dist\CADFinder.exe"
 
-Write-Host "Built $dist\QRCAD.exe"
+Write-Host "Built $dist\CADFinder.exe"
 
 # One-file installer (Start menu, uninstaller). Skips with a message if Inno Setup is absent.
-& (Join-Path $here "make_installer.ps1")
+& (Join-Path $here "make_installer.ps1") -AppVersion $AppVersion
