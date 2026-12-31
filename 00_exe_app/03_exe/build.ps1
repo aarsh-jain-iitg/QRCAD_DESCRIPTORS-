@@ -3,7 +3,7 @@
 # Output: 00_exe_app\03_exe\desktop.dist\  ->  renamed to CADFinder\ (zip it and send it).
 # Needs: pip install nuitka pywebview, plus MSVC Build Tools (or Nuitka offers MinGW).
 
-param([string]$AppVersion = "1.5.0")   # the one place the version is written; passed on to the installer
+param([string]$AppVersion = "1.5.1")   # the one place the version is written; passed on to the installer
 
 $ErrorActionPreference = "Stop"
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path

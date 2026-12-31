@@ -82,8 +82,8 @@ input[type=text] { border-color: var(--soft); }
 .libbox span { flex: none; }
 .libbox:hover { border-color: var(--soft); }
 .tabs { display: flex; gap: 4px; height: 64px; }
-.tabs a { display: flex; align-items: center; padding: 0 16px; color: var(--ink); text-decoration: none; border-bottom: 3px solid transparent; border-top: 3px solid transparent; }
-.tabs a[aria-current=page] { border-bottom-color: var(--spot); }
+.tabs a { position: relative; display: flex; align-items: center; padding: 0 16px; color: var(--ink); text-decoration: none; border-bottom: 3px solid transparent; border-top: 3px solid transparent; }
+.tabs a[aria-current=page]::after { content: ""; position: absolute; inset: auto 0 -3px; height: 3px; background: var(--spot); }    /* slides over from the last tab: arrive() in app.js */
 .tabs a:hover:not([aria-current]) { border-bottom-color: var(--line); }
 .right { display: flex; align-items: center; justify-content: flex-end; gap: 18px; }
 .right > a { color: var(--soft); text-decoration: none; }
@@ -92,7 +92,7 @@ input[type=text] { border-color: var(--soft); }
 .theme button { border: 0; border-radius: 16px; padding: 5px 12px; font-size: 12px; line-height: 17px; background: none; color: var(--soft); cursor: pointer; }
 .theme button[aria-pressed=true] { background: var(--panel); color: var(--ink); }
 
-main { flex: 1; min-height: 0; position: relative; }
+main { flex: 1; min-height: 0; position: relative; overflow: hidden; }
 .page { display: none; height: 100%; overflow: auto; }
 .page.on { display: block; }
 .wide { max-width: 1440px; margin: 0 auto; padding: 48px 60px 60px; }

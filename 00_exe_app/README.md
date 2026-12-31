@@ -119,6 +119,7 @@ The cache is saved every 200 files, and a stopped build resumes where it left of
 ## Changelog
 | Date | Change |
 |---|---|
+| 2026-12-31 | **1.5.1**: screens slide in when you switch tabs (installer not built yet) |
 | 2026-12-31 | **1.5.0**: the redesigned UI is the app; the build keeps the previous version's folder and no longer closes an installed CADFinder |
 | 2026-12-18 | Descriptor weights are **uniform**: the PDF prior measured worse on both benchmarks (void same-part top-1 0.985 -> 0.992 at Maximum, 0.799 -> 0.902 at Fast, corrected 2026-12-29 for a tied pair of parts; PSB category NN 0.486 -> 0.520). Existing databases report "Built with older settings" and need one index re-fit per level, with no re-extraction (weights are not in the cache key) |
 | 2026-12-14 | **1.2.0**: renamed QRCAD -> **CADFinder** everywhere (same AppId, and `%LOCALAPPDATA%\QRCAD` is migrated on first run so built caches survive); support is the company's - `support@parikalp.com` on the contact page and in the guide, personal photo/number/emails removed and the image files deleted so they no longer ship; one `-AppVersion` for build and installer; corrupt-file tests actually run |

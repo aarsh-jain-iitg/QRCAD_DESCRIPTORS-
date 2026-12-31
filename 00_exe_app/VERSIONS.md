@@ -5,6 +5,27 @@ it has on someone using the app. Older entries are never rewritten or removed.
 
 ---
 
+## 1.5.1 — installer not built yet
+
+### Why this version was made
+
+Switching tabs swapped the whole screen at once, which felt static.
+
+### What changed
+
+- **Switching tabs is animated**: the new screen slides in from the side its tab is on, its cards follow
+  one by one, and the orange line moves to the new tab.
+
+*Files: `02_ui/redesign/app.js`, `02_ui/redesign/index.html`, `03_exe/build.ps1`.*
+
+### What it means in use
+
+- Nothing waits for the animation: it lasts under a second and buttons work while it runs.
+- With Windows animation effects turned off, screens change at once as before.
+- Libraries, scores and history are the same as 1.5.0.
+
+---
+
 ## 1.5.0 — 2026-12-31
 
 ### Why this version was made

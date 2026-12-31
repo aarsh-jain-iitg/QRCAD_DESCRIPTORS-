@@ -99,13 +99,14 @@ const levelsOf = db => ORDER.filter(l => (building(db) ? job().ready || [] : db.
 const top = db => levelsOf(db).at(-1);
 
 // ---------- moving between screens
-const PAGES = ['libraries', 'add', 'building', 'search', 'batch', 'history', 'help'];
+const PAGES = ['search', 'batch', 'libraries', 'add', 'building', 'history', 'help'];      // left to right, as in the bar
 let leave = null, BATCH = null;                // stops the extras screen on show; files dropped for a batch
 const CTX = {api, notice, go, library: () => active(), level: () => { const db = active(); return db && top(db); }, openSearch};
 function go(to) { if (location.hash === '#' + to) route(); else location.hash = to; }
 function route(first = false) {
   let [page, arg = ''] = location.hash.slice(1).split('/').map(decodeURIComponent);
   if (!PAGES.includes(page)) [page, arg] = ['libraries', ''];
+  const from = PAGE, oldTab = document.querySelector('.tabs [aria-current]')?.getBoundingClientRect();
   PAGE = page; ARG = arg;
   const extra = ['batch', 'history', 'help'].includes(page);
   leave?.(); leave = null;
@@ -120,9 +121,23 @@ function route(first = false) {
   if (page === 'history') leave = openHistory($('p-extra'), CTX);
   if (page === 'help') leave = openHelp($('p-extra'), CTX, arg || undefined);
   renderBar();
+  if (from && from !== page) arrive(from, oldTab);
   if (first !== true && !(page === 'search' && RES)) document.querySelector('.page.on h1')?.focus({preventScroll: true});
 }
 window.addEventListener('hashchange', route);
+/** The new screen slides in from the side its tab is on, its cards follow one by one, and the orange line moves to its tab. */
+function arrive(from, oldTab) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const page = document.querySelector('.page.on'), tab = document.querySelector('.tabs [aria-current]');
+  const easing = 'cubic-bezier(.2,.8,.2,1)', side = Math.sign(PAGES.indexOf(PAGE) - PAGES.indexOf(from));
+  page.animate([{opacity: 0, transform: `translateX(${side * 56}px)`}, {}], {duration: 380, easing});
+  page.querySelectorAll('.lib, .add, .lv, .drop, .x-pc, .x-card').forEach((el, i) =>
+    el.animate([{opacity: 0, transform: 'translateY(22px)'}, {}], {duration: 420, delay: Math.min(i, 8) * 45, easing, fill: 'backwards'}));
+  if (!tab) return;
+  const to = tab.getBoundingClientRect();
+  tab.animate([{transform: oldTab ? `translateX(${oldTab.left - to.left}px) scaleX(${oldTab.width / to.width})` : 'scaleX(0)', transformOrigin: oldTab ? '0 0' : '50% 0'},
+               {transform: 'none', transformOrigin: oldTab ? '0 0' : '50% 0'}], {duration: 380, easing, pseudoElement: '::after'});
+}
 
 function renderBar() {
   const db = PAGE === 'search' && RES ? findDb(RES.db.id) || RES.db : active();
