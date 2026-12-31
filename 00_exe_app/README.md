@@ -25,7 +25,7 @@ Build the exe (about 80 min, needs MSVC Build Tools):
 ```
 powershell -ExecutionPolicy Bypass -File 03_exe/build.ps1
 ```
-That also builds the installer. **Send `03_exe/CADFinder_Setup_1.4.0.exe`.** The recipient
+That also builds the installer. **Send `03_exe/CADFinder_Setup_1.5.0.exe`.** The recipient
 runs it, picks "just me" (no admin) or "all users", and gets CADFinder in the Start menu with an
 uninstaller. To rebuild only the installer after a UI change, run `03_exe/make_installer.ps1`
 (about 2 min, no recompile). Zipping `03_exe/CADFinder/` and sending that still works if someone
@@ -96,7 +96,9 @@ The cache is saved every 200 files, and a stopped build resumes where it left of
 | `01_code/tests/` | pytest suite |
 | `02_ui/desktop.py` | Entry point: local server + pywebview window |
 | `02_ui/server.py` | Flask API: databases, builds, search, batch, history, tour state |
-| `02_ui/static/` | UI (index.html, app.js), logo, vendored three.js |
+| `02_ui/redesign/` | UI since 1.5.0 (index.html and its scripts), with its design notes and tests |
+| `02_ui/pose.py` | Lines two parts up in the same pose and measures their sizes |
+| `02_ui/static/` | Logo, icon, vendored three.js; also the UI up to 1.4.0, no longer shipped |
 | `02_ui/static/parts/` | The 30 part renders on the guide page, from the Descriptor_Alignment deck |
 | `03_exe/build.ps1` | Nuitka build script; ends by building the installer |
 | `03_exe/installer.iss` | Inno Setup script: Start menu, shortcuts, uninstaller |
@@ -117,6 +119,7 @@ The cache is saved every 200 files, and a stopped build resumes where it left of
 ## Changelog
 | Date | Change |
 |---|---|
+| 2026-12-31 | **1.5.0**: the redesigned UI is the app; the build keeps the previous version's folder and no longer closes an installed CADFinder |
 | 2026-12-18 | Descriptor weights are **uniform**: the PDF prior measured worse on both benchmarks (void same-part top-1 0.985 -> 0.992 at Maximum, 0.799 -> 0.902 at Fast, corrected 2026-12-29 for a tied pair of parts; PSB category NN 0.486 -> 0.520). Existing databases report "Built with older settings" and need one index re-fit per level, with no re-extraction (weights are not in the cache key) |
 | 2026-12-14 | **1.2.0**: renamed QRCAD -> **CADFinder** everywhere (same AppId, and `%LOCALAPPDATA%\QRCAD` is migrated on first run so built caches survive); support is the company's - `support@parikalp.com` on the contact page and in the guide, personal photo/number/emails removed and the image files deleted so they no longer ship; one `-AppVersion` for build and installer; corrupt-file tests actually run |
 | 2026-12-07 | **1.1.0**: worker pool sized from free memory (fixes `MemoryError` on an 18k-file build); corrupt STLs rejected during discovery; honest progress label; `VERSIONS.md`; `--low-memory --jobs=6` so the build survives a 16 GB machine |

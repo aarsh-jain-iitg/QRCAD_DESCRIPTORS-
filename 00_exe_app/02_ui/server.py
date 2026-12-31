@@ -9,7 +9,7 @@ PURPOSE:
     return every hit with per-descriptor scores and plain-language reasons.
 
 INPUTS:
-    - HTTP requests from the UI (static/ at /, redesign/ at /new/), bound to 127.0.0.1 only.
+    - HTTP requests from the UI (/ opens redesign/ at /new/; static/ holds shared files), bound to 127.0.0.1 only.
     - CADFINDER_HOME environment variable (optional): where caches and state live;
       default %LOCALAPPDATA%\\CADFinder (or ~/.cadfinder).
 
@@ -25,7 +25,7 @@ DEPENDENCIES:
                   src.orchestrator, src.reasons
 
 AUTHOR: Aarsh Jain
-LAST MODIFIED: 2026-12-30
+LAST MODIFIED: 2026-12-31
 ================================================================================
 """
 
@@ -50,7 +50,7 @@ from pathlib import Path
 
 import numpy as np
 import trimesh
-from flask import Flask, abort, jsonify, request, send_file, send_from_directory
+from flask import Flask, abort, jsonify, redirect, request, send_file, send_from_directory
 
 # ── PATH VARIABLES ────────────────────────────────────────────────────────────
 UI_DIR = Path(__file__).resolve().parent
@@ -58,7 +58,7 @@ CODE_DIR = UI_DIR.parent / "01_code"                     # dev layout; in the ex
 if CODE_DIR.is_dir() and str(CODE_DIR) not in sys.path:
     sys.path.insert(0, str(CODE_DIR))
 STATIC_DIR = UI_DIR / "static"
-REDESIGN_DIR = UI_DIR / "redesign"                       # the new screens, served at /new/
+REDESIGN_DIR = UI_DIR / "redesign"                       # the screens, served at /new/
 HOME_DIR = Path(os.environ.get("CADFINDER_HOME") or
                 (Path(os.environ["LOCALAPPDATA"]) / "CADFinder" if "LOCALAPPDATA" in os.environ
                  else Path.home() / ".cadfinder"))
@@ -559,7 +559,7 @@ def run_build(db: dict, level: str, rebuild: bool) -> None:
 # ── ROUTES: status and databases ──────────────────────────────────────────────
 @app.get("/")
 def index():
-    return send_from_directory(STATIC_DIR, "index.html")
+    return redirect("/new/")
 
 
 @app.get("/new/")
@@ -1059,4 +1059,5 @@ if __name__ == "__main__":
 #               under half the parts are there, old index versions and old paths are reported,
 #               rebuild flag on the job, batches over 1,000 files, file names with a comma in reveal,
 #               Light / Dark kept in state.json
+#   2026-12-31  1.5.0: / opens the redesigned screens
 # ==============================================================================

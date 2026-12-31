@@ -582,7 +582,10 @@ def test_new_ui_is_served(srv):
     assert c.get("/new/DESIGN.md").status_code == 200
     assert c.get("/new/../server.py").status_code == 404
     assert c.get("/new/..%5Cserver.py").status_code == 404
-    assert c.get("/").status_code == 200
+    first = c.get("/", follow_redirects=True)                # what the desktop window opens
+    assert first.status_code == 200 and first.request.path == "/new/" and b"/api/theme.js" in first.data
+    for shared in ("/vendor/three.module.js", "/logo.png", "/logo_light.png", "/icon.ico"):
+        assert c.get(shared).status_code == 200
 
 
 def test_info_and_cover(srv, lib, built):

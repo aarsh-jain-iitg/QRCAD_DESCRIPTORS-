@@ -5,6 +5,43 @@ it has on someone using the app. Older entries are never rewritten or removed.
 
 ---
 
+## 1.5.0 — 2026-12-31
+
+### Why this version was made
+
+The app ranked parts well but made people work to see why two parts were alike, and what differed.
+The screens were redesigned around that question.
+
+### What changed
+
+- **New screens** for libraries, search, results, batch, history and help, in light and dark.
+- **Drawing view**: your part and the match, turned to the same pose, from the top, front and side
+  at one scale, with dimensions. A size table lists what is the same and what is not.
+- **Libraries**: Fast is built first and can be searched while the higher levels are measured. Builds
+  can wait in line. New, missing and unreadable files are reported, and a folder that moved can be
+  pointed to again without measuring it from scratch.
+- **Clear messages** for a missing folder, a full disk, a broken file, or a search with nothing close.
+- **Show in folder** works for file names that contain a comma.
+- **Light or Dark** is remembered after a restart.
+
+*Files: `02_ui/redesign/`, `02_ui/pose.py`, `02_ui/server.py`, `03_exe/build.ps1`.*
+
+### What it means in use
+
+- **Rankings and scores are the same as 1.4.0.** The search engine did not change, and libraries built
+  with 1.4.0 open as they are.
+- **Not carried over**: the welcome tour, "Recompute everything" and "Save STL".
+- The batch CSV uses the plain measure names.
+
+### Verified
+
+- 147 tests pass: 43 app, 12 page, 92 engine.
+- The built exe: opens a library built by the earlier code, searches it, draws the comparison, builds a new
+  12-part library to Balanced, remembers Dark after a restart, and closes leaving nothing running.
+- First launch of the new exe took about 100 s on a busy machine while Windows scanned it; the next took 4 s.
+
+---
+
 ## 1.4.0 — 2026-12-18
 
 ### Why this version was made

@@ -1,5 +1,6 @@
 __pycache__/
 03_exe/CADFinder/
+03_exe/CADFinder_*/
 03_exe/*.build/
 03_exe/*.dist/
 03_exe/*.zip
@@ -7,4 +8,4 @@ __pycache__/
 03_exe/Output/
 nuitka-crash-report.xml
 nuitka-report.xml
-03_exe/build.log
+03_exe/build*.log
