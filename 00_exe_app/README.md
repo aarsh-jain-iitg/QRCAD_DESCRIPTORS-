@@ -31,7 +31,7 @@ uninstaller. To rebuild only the installer after a UI change, run `03_exe/make_i
 (about 2 min, no recompile). Zipping `03_exe/CADFinder/` and sending that still works if someone
 would rather not install anything.
 
-Send `03_exe/CADFinder_Install_Guide.pdf` with it: a 10-page branded guide that walks a new user from
+Send `03_exe/CADFinder_Install_Guide_1.5.0.pdf` with it: a 10-page branded guide that walks a new user from
 the setup file to their first search, with annotated screenshots of the real installer and app.
 Rebuild it with `python 03_exe/make_guide.py` after a UI change, re-shooting the screenshots in
 `03_exe/guide_assets/` first if a screen moved.

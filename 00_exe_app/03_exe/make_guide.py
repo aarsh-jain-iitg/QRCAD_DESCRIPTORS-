@@ -3,7 +3,7 @@
 FILE: make_guide.py
 ================================================================================
 PURPOSE:
-    Build CADFinder_Install_Guide.pdf: the Parikalp-branded installation and
+    Build CADFinder_Install_Guide_<version>.pdf: the Parikalp-branded installation and
     getting-started guide handed to whoever receives the installer. Every page
     carries the logo and company name; screenshots of the real installer and
     the real app are annotated with numbered callouts; the last page is support
@@ -14,7 +14,8 @@ INPUTS:
       plus logo.png (the transparent Parikalp mark).
 
 OUTPUTS:
-    - CADFinder_Install_Guide.pdf next to this script.
+    - CADFinder_Install_Guide_<version>.pdf next to this script; guides of
+      earlier versions are left alone.
 
 DEPENDENCIES:
     stdlib      : dataclasses, pathlib
@@ -22,7 +23,7 @@ DEPENDENCIES:
     internal    : (none)
 
 AUTHOR: Aarsh Jain
-LAST MODIFIED: 2026-11-27
+LAST MODIFIED: 2026-12-31
 ================================================================================
 """
 
@@ -40,7 +41,8 @@ from reportlab.pdfgen import canvas
 # ── PATH VARIABLES ────────────────────────────────────────────────────────────
 HERE = Path(__file__).resolve().parent
 ASSETS = HERE / "guide_assets"
-OUT_PDF = HERE / "CADFinder_Install_Guide.pdf"
+RELEASE = "1.5.0"                     # the release this guide describes
+OUT_PDF = HERE / f"CADFinder_Install_Guide_{RELEASE}.pdf"
 
 # ── CONSTANTS ─────────────────────────────────────────────────────────────────
 MM = 72.0 / 25.4                      # [pt/mm] reportlab works in points
@@ -57,8 +59,8 @@ PANEL = HexColor("#FFFFFF")
 TITLE = "CADFinder"
 SUBTITLE = "Installation & Getting Started"
 COMPANY = "Parikalp Solutions Pvt Ltd"
-VERSION = "Version 1.4.0"
-SETUP = "CADFinder_Setup_1.4.0.exe"   # the file the reader is told to run
+VERSION = f"Version {RELEASE}"
+SETUP = f"CADFinder_Setup_{RELEASE}.exe"   # the file the reader is told to run
 WEBSITE = "parikalp.com"
 
 BODY = "Helvetica"
@@ -302,7 +304,7 @@ def page_before(c: canvas.Canvas) -> None:
     y = chrome(c, 2, "Before you start")
     w = PAGE_W - 2 * MARGIN
     y = para(c, "CADFinder finds the CAD parts in a folder that look like the part you give it, and tells "
-                "you which geometric properties make them alike. This guide takes you from the file "
+                "you what is alike and what is different. This guide takes you from the file "
                 "you were sent to your first search.", MARGIN, y, w, size=11, leading=5.5)
     y -= 8 * MM
 
@@ -322,7 +324,7 @@ def page_before(c: canvas.Canvas) -> None:
     c.drawString(MARGIN, y, "What your computer needs")
     y -= 7 * MM
     for item in ("Windows 10 or Windows 11, 64-bit.",
-                 "About 400 MB of free disk space for the program, plus room for the caches it builds.",
+                 "About 500 MB of free disk space for the program, plus room for the measurements it saves.",
                  "8 GB of RAM or more. CADFinder uses as many processor cores as comfortably fit in memory.",
                  "No administrator password, if you install it for yourself only."):
         c.setFillColor(GOOD)
@@ -334,13 +336,18 @@ def page_before(c: canvas.Canvas) -> None:
     y = note(c, "Windows may warn you the first time",
              "CADFinder is not yet signed with a paid certificate, so Windows SmartScreen may show "
              "\"Windows protected your PC\". Click More info, then Run anyway. This is expected and "
-             "the next page shows it.", MARGIN, y, w)
+             "the next page explains it.", MARGIN, y, w)
     y -= 8 * MM
 
     y = note(c, "Your STL files are never changed",
-             "CADFinder only reads the folders you point it at. It writes its caches, history and logs "
-             "to your own user folder, and the uninstaller leaves them in place.",
+             "CADFinder only reads the folders you point it at. It keeps its measurements, history "
+             "and logs in your own user folder, and the uninstaller leaves them in place.",
              MARGIN, y, w, color=GOOD)
+    y -= 8 * MM
+    note(c, "If you already have CADFinder",
+         "Close it, then run the new setup file. It replaces the old version. Your libraries and "
+         "search history stay, and libraries built with 1.4.0 open as they are.",
+         MARGIN, y, w, color=GOOD)
     c.showPage()
 
 
@@ -351,8 +358,8 @@ def page_install_a(c: canvas.Canvas) -> None:
     half = (w - 8 * MM) / 2
 
     y = para(c, f"Double-click {SETUP} and follow the wizard. It takes under a minute. "
-                "The very first launch afterwards takes up to a minute while Windows checks the "
-                "program; it opens in about a second from then on.",
+                "The very first launch afterwards can take a minute or two while Windows checks the "
+                "program; after that it opens in a few seconds.",
              MARGIN, y, w, size=11, leading=5.5)
     y -= 6 * MM
 
@@ -372,17 +379,9 @@ def page_install_a(c: canvas.Canvas) -> None:
     c.setFillColor(INK)
     c.drawString(MARGIN, y, "Step 2   Welcome, then where to put it")
     y -= 6 * MM
-    # install_2_welcome.png was dropped from guide_assets; re-shoot it with
-    #   shoot.ps1 -Title "Setup - CADFinder" -Out guide_assets\install_2_welcome.png -MaxWidth 900
-    # and restore the two-up layout. Until then the folder page stands alone.
-    shots = [n for n in ("install_2_welcome.png", "install_3_folder.png")
-             if (ASSETS / n).is_file()]
-    if len(shots) == 2:
-        b1 = image_box(c, ASSETS / shots[0], MARGIN, y, half)
-        b2 = image_box(c, ASSETS / shots[1], MARGIN + half + 8 * MM, y, half)
-        y = min(b1, b2) - 5 * MM
-    else:
-        y = image_box(c, ASSETS / shots[0], MARGIN, y, half) - 5 * MM
+    b1 = image_box(c, ASSETS / "install_2_welcome.png", MARGIN, y, half)
+    b2 = image_box(c, ASSETS / "install_3_folder.png", MARGIN + half + 8 * MM, y, half)
+    y = min(b1, b2) - 5 * MM
     y = para(c, "Click Next on the welcome page. The next page offers a folder; the default is fine. "
                 "Click Next again.", MARGIN, y, w, size=10)
     y -= 9 * MM
@@ -406,7 +405,7 @@ def page_install_b(c: canvas.Canvas) -> None:
     b1 = image_box(c, ASSETS / "install_4_shortcut.png", MARGIN, y, half)
     b2 = image_box(c, ASSETS / "install_5_ready.png", MARGIN + half + 8 * MM, y, half)
     y = min(b1, b2) - 5 * MM
-    y = para(c, "Tick Create a desktop icon if you want one, click Next, then Install.",
+    y = para(c, "Tick Create a desktop shortcut if you want one, click Next, then Install.",
              MARGIN, y, w, size=10)
     y -= 8 * MM
 
@@ -414,15 +413,10 @@ def page_install_b(c: canvas.Canvas) -> None:
     c.setFillColor(INK)
     c.drawString(MARGIN, y, "Step 4   Wait, then finish")
     y -= 6 * MM
-    co = [Callout(1, 0.055, 0.42, "Copying takes about half a minute. Setup then reads the program "
-                                  "through once so Windows checks it now rather than on your first "
-                                  "launch."),
-          Callout(2, 0.055, 0.40, "Leave Launch CADFinder ticked and click Finish.")]
-    b1 = image_box(c, ASSETS / "install_5b_progress.png", MARGIN, y, half, [co[0]])
-    b2 = image_box(c, ASSETS / "install_6_finish.png", MARGIN + half + 8 * MM, y, half, [co[1]])
-    y = min(b1, b2) - 6 * MM
-    y = legend(c, co, MARGIN, y, w)
-    y -= 4 * MM
+    b1 = image_box(c, ASSETS / "install_6_finish.png", MARGIN, y, half)
+    ly = para(c, "Copying takes about half a minute. Leave Launch CADFinder ticked and click Finish.",
+              MARGIN + half + 8 * MM, y - 3 * MM, half, size=10)
+    y = min(b1, ly) - 10 * MM
 
     y = note(c, "Where to find it later",
              "CADFinder is in the Start menu and in Windows search: press the Windows key and type "
@@ -435,62 +429,48 @@ def page_first_run(c: canvas.Canvas) -> None:
     """Page 5: point it at a folder."""
     y = chrome(c, 5, "Step 1 of 3:  Add your folder of parts")
     w = PAGE_W - 2 * MARGIN
-    y = para(c, "A database in CADFinder is simply a folder of STL files. Open the Databases page, type or "
-                "browse to the folder, and click Add folder. Sub-folders are included.",
+    y = para(c, "A library in CADFinder is simply a folder of STL files. Open Libraries and click Choose "
+                "a folder on the Add a library card. Folders inside it are included.",
              MARGIN, y, w, size=11, leading=5.5)
     y -= 6 * MM
-    co = [Callout(1, 0.085, 0.36, "The pages of the app."),
-          Callout(2, 0.43, 0.23, "Type the folder path, or click Browse to pick it."),
-          Callout(3, 0.93, 0.165, "Add folder registers it. Your files are only read, never moved "
-                                 "or changed."),
-          Callout(4, 0.46, 0.70, "Each folder you add is listed here. Click Select to make one "
-                                 "active."),
-          Callout(5, 0.085, 0.90, "The active database is always shown here, with the levels that "
-                                  "have been built.")]
-    bottom = image_box(c, ASSETS / "app_database.png", MARGIN, y, w, co)
+    co = [Callout(1, 0.395, 0.04, "The pages of the app."),
+          Callout(2, 0.735, 0.655, "Choose a folder starts a new library. Your files are only read, never "
+                                   "moved or changed."),
+          Callout(3, 0.035, 0.40, "Each library has a card. Click it to search in that library, or drop a "
+                                  "part straight onto it."),
+          Callout(4, 0.365, 0.82, "The levels built so far. Click the orange text to add a more exact one."),
+          Callout(5, 0.90, 0.075, "Light or dark colours. CADFinder remembers your choice.")]
+    bottom = image_box(c, ASSETS / "app_libraries.png", MARGIN, y, w, co)
     y = legend(c, co, MARGIN, bottom - 7 * MM, w)
     y -= 4 * MM
     note(c, "You can add as many folders as you like",
-         "Each folder keeps its own cache, so a folder you have already built stays ready even while "
-         "you add and build another. Removing a database deletes only its cache; the STL folder on "
-         "disk is untouched.", MARGIN, y, w, color=GOOD)
+         "Each library keeps its own measurements, so one you have built stays ready while you add "
+         "another. Remove deletes only those measurements; the STL folder on disk is untouched.",
+         MARGIN, y, w, color=GOOD)
     c.showPage()
 
 
 def page_levels(c: canvas.Canvas) -> None:
-    """Page 6: build the cache, and what the levels mean."""
-    y = chrome(c, 6, "Step 2 of 3:  Build the cache")
+    """Page 6: build the library, and what the levels mean."""
+    y = chrome(c, 6, "Step 2 of 3:  Build the library")
     w = PAGE_W - 2 * MARGIN
-    y = para(c, "CADFinder measures every part once and remembers the result, so searches are instant "
-                "afterwards. Pick how thorough that measurement should be, then click Build cache. "
-                "You can keep using the app while it runs, and you can stop it and continue later.",
-             MARGIN, y, w, size=11, leading=5.5)
+    y = para(c, "CADFinder measures every part once and remembers the result, so searches are quick "
+                "afterwards. Pick how exact it should be, then click Build. Balanced suits most "
+                "libraries.", MARGIN, y, w, size=11, leading=5.5)
     y -= 6 * MM
-
-    rows = [("Fast", "5 properties", "Ready in seconds. Good enough to spot near-duplicates."),
-            ("Balanced", "9 properties", "The usual choice. Adds holes, spread and surface direction."),
-            ("High", "12 properties", "Adds wall thickness and how the shape is connected."),
-            ("Maximum", "15 properties", "Everything CADFinder can measure. Slowest to build.")]
-    y = table(c, rows, MARGIN, y, w, ("Level", "Measures", "When to use it"))
-    y -= 8 * MM
-
-    y -= 7 * MM
-    co = [Callout(1, 0.225, 0.80, "The four levels. The one in use is highlighted; a tick marks the "
-                                  "ones already built."),
-          Callout(2, 0.125, 0.90, "Build cache starts the work. A Stop button appears while it runs."),
-          Callout(3, 0.315, 0.90, "Recompute everything only if you suspect a cache has gone wrong; "
-                                 "it measures every part again from scratch.")]
-    bottom = image_box(c, ASSETS / "app_levels.png", MARGIN, y, w, co)
-    y = legend(c, co, MARGIN, bottom - 6.5 * MM, w)
-    y -= 3 * MM
-
-    y = note(c, "Higher levels reuse the work already done",
-             "Each level contains the one below it, so moving from Fast to Maximum only measures the "
-             "properties that are new. Nothing is thrown away if you go back down. As a guide, a "
-             "folder of 700 parts takes about 20 seconds at Fast and about 7 minutes at Maximum.",
-             MARGIN, y, w, color=GOOD)
-    y -= 8 * MM
-
+    co = [Callout(1, 0.305, 0.328, "The folder, and how many STL files are in it."),
+          Callout(2, 0.035, 0.495, "The four levels. Each one measures everything the one above it does, "
+                                   "and more."),
+          Callout(3, 0.805, 0.457, "How often the right part came first in our test of 1,771 parts."),
+          Callout(4, 0.905, 0.457, "How long the first build should take for this folder on this computer."),
+          Callout(5, 0.24, 0.94, "Build starts the work.")]
+    bottom = image_box(c, ASSETS / "app_add.png", MARGIN, y, w, co)
+    y = legend(c, co, MARGIN, bottom - 7 * MM, w)
+    y -= 4 * MM
+    note(c, "You do not have to wait for the whole build",
+         "Fast is built first, and you can search as soon as it is ready while the higher levels carry on. "
+         "Stop keeps everything measured so far, and Carry on continues from there. A second library "
+         "waits its turn.", MARGIN, y, w, color=GOOD)
     c.showPage()
 
 
@@ -498,59 +478,52 @@ def page_search(c: canvas.Canvas) -> None:
     """Page 7: search and read the result."""
     y = chrome(c, 7, "Step 3 of 3:  Search for a part")
     w = PAGE_W - 2 * MARGIN
-    y = para(c, "Open Search, drop an STL file on the box, and click Search. The closest parts appear "
-                "with a similarity score, a side-by-side 3-D view, and the reasons for the match.",
-             MARGIN, y, w, size=11, leading=5.5)
+    y = para(c, "Open Search and drop an STL file on the page, or click Choose a file. The search starts by "
+                "itself and the closest parts come first.", MARGIN, y, w, size=11, leading=5.5)
     y -= 6 * MM
-    co = [Callout(1, 0.325, 0.20, "Drop a part here, or click to choose a file."),
-          Callout(2, 0.845, 0.20, "Which level to search with, and how many results to return."),
-          Callout(3, 0.38, 0.48, "Your part on the left, the selected match on the right. Drag to "
-                                 "rotate, scroll to zoom."),
-          Callout(4, 0.32, 0.77, "Every match with its score. Click one to compare it."),
-          Callout(5, 0.72, 0.88, "Why it matches, in plain words, naming the properties that agree. "
-                                 "Click a property name to read what it means.")]
-    bottom = image_box(c, ASSETS / "app_search.png", MARGIN, y, w, co)
+    co = [Callout(1, 0.205, 0.125, "Your part. Search with another part starts again."),
+          Callout(2, 0.012, 0.43, "The matches, closest first. Click one to compare it."),
+          Callout(3, 0.66, 0.33, "Your part above, the match below. Drag to turn both, scroll to zoom."),
+          Callout(4, 0.985, 0.345, "What is alike and what is different. Click a name to read what it means."),
+          Callout(5, 0.855, 0.89, "Compare sizes opens the drawing on the next page. Show in folder finds "
+                                 "the file on your disk.")]
+    bottom = image_box(c, ASSETS / "app_results.png", MARGIN, y, w, co)
     y = legend(c, co, MARGIN, bottom - 7 * MM, w)
     y -= 4 * MM
-    note(c, "Searching is instant; measuring the query is not",
-         "The database was measured when you built its cache, so the comparison itself takes about a "
-         "millisecond. The wait you see is CADFinder measuring the one part you just dropped in, which "
-         "takes from a fraction of a second at Fast to a few seconds at Maximum.",
-         MARGIN, y, w, color=GOOD)
+    note(c, "Reading a score",
+         "1.000 with \"The same file\" means the file itself is in the library. Otherwise the order matters "
+         "more than the number. Size is not part of the score, so a larger copy of the same shape can "
+         "score high: check the sizes before you reuse a part.", MARGIN, y, w)
     c.showPage()
 
 
 def page_more(c: canvas.Canvas) -> None:
-    """Page 8: batch search and the descriptor guide."""
-    y = chrome(c, 8, "Searching many parts, and what the scores mean")
+    """Page 8: the drawing, batch search and the measure cards."""
+    y = chrome(c, 8, "Comparing sizes, and searching many parts")
     w = PAGE_W - 2 * MARGIN
     half = (w - 8 * MM) / 2
-
-    c.setFont(BOLD, 11.5)
-    c.setFillColor(INK)
-    c.drawString(MARGIN, y, "Batch search")
-    y -= 6 * MM
-    b1 = image_box(c, ASSETS / "app_batch.png", MARGIN, y, half)
-    ly = para(c, "Drop a whole folder of parts on the Batch search page and CADFinder searches each one in "
-                 "turn. Every row gets its own matches and reasons, and the results export to CSV or "
-                 "print to PDF.", MARGIN + half + 8 * MM, y - 2 * MM, half, size=10)
-    y = min(b1, ly) - 9 * MM
-
-    c.setFont(BOLD, 11.5)
-    c.setFillColor(INK)
-    c.drawString(MARGIN, y, "What the descriptors mean")
-    y -= 6 * MM
-    b2 = image_box(c, ASSETS / "app_guide.png", MARGIN + half + 8 * MM, y, half)
-    ly = para(c, "CADFinder measures 15 separate things about a shape. The guide page shows a card for "
-                 "each one: two real parts it tells apart, why it exists, and what it cannot see. "
-                 "Click a card to turn it over. This is the page to read when a result surprises you.",
-              MARGIN, y - 2 * MM, half, size=10)
-    y = min(b2, ly) - 9 * MM
-
-    y = note(c, "Reading a score",
-             "100% means the file is identical to the one you searched with. Scores near each other "
-             "matter more than their absolute value: look at the order, and at which properties are "
-             "named as matching or differing.", MARGIN, y, w)
+    blocks = [
+        ("Compare sizes", "app_drawing.png",
+         "Click Compare sizes, or Drawing under the parts. Both parts are turned the same way and drawn at "
+         "one scale from the top, front and side. The table lists each size on your part, on the match, "
+         "and the difference. STL files do not store units, so sizes are read as millimetres."),
+        ("Search many parts", "app_batch.png",
+         "Drop several STL files or a folder on the Search page, or click Search many parts. Each part gets "
+         "its own matches and reasons. Export CSV saves a table for Excel, and Print or save PDF makes "
+         "a report."),
+        ("What the measures mean", "app_help.png",
+         "Help has a card for each of the 13 things CADFinder measures: two parts it tells apart, why it "
+         "exists, and what it cannot see. Click a card to turn it over. Read this when a result "
+         "surprises you."),
+    ]
+    for title, shot, text in blocks:
+        c.setFont(BOLD, 11.5)
+        c.setFillColor(INK)
+        c.drawString(MARGIN, y, title)
+        y -= 5 * MM
+        bottom = image_box(c, ASSETS / shot, MARGIN, y, half)
+        ly = para(c, text, MARGIN + half + 8 * MM, y - 3 * MM, half, size=10)
+        y = min(bottom, ly) - 10 * MM
     c.showPage()
 
 
@@ -562,23 +535,28 @@ def page_trouble(c: canvas.Canvas) -> None:
         ("Windows says \"Windows protected your PC\"",
          "Click More info, then Run anyway. CADFinder is not signed with a paid certificate yet, so "
          "Windows has no reputation record for it. The file you were sent is the whole program."),
-        ("The first launch takes up to a minute",
-         "Windows checks a program it has never seen before, and CADFinder is a large one. On this "
-         "machine the first launch after installing took 53 seconds and every launch after it took "
-         "1.3 seconds. Nothing is wrong; it happens once."),
+        ("The first launch takes a minute or two",
+         "Windows checks a program it has never seen before, and CADFinder is a large one. "
+         "Nothing is wrong; later launches take a few seconds."),
         ("The window is blank, or nothing opens",
          "CADFinder draws its window with Microsoft WebView2, which Windows 11 and most Windows 10 "
          "machines already have. Without it, CADFinder opens in your default web browser instead and "
          "works exactly the same."),
-        ("A few files were skipped when building",
-         "Some STL files cannot be measured, usually because the mesh is broken. The Databases page "
-         "lists which ones and why. Everything else is still searchable."),
-        ("Searching says there is no cache",
-         "Build the cache for that folder first, on the Databases page. Each level needs building "
-         "once."),
-        ("Where are my caches and history kept?",
-         "In your own user folder, under AppData, Local, CADFinder. Uninstalling CADFinder leaves them there, "
-         "so reinstalling keeps your databases."),
+        ("Some parts were not measured",
+         "Some STL files cannot be measured, usually because the mesh is broken. The library's card says how "
+         "many; click it to see which ones and why. Everything else can still be searched."),
+        ("You added or removed files in the folder",
+         "CADFinder tells you when you open the library. Click Update and only the new parts are measured."),
+        ("This folder has moved",
+         "The drive is not connected, or the folder was moved or renamed. Reconnect the drive, or click Find "
+         "the folder and choose where it is now. Nothing is measured again."),
+        ("The disk is full",
+         "Free some space and click Carry on. At most the last 200 parts are measured again."),
+        ("Nothing close was found",
+         "No part in the library looks like yours. Try another library, or click Show it anyway."),
+        ("Where are my libraries and history kept?",
+         "In your own user folder, under AppData, Local, CADFinder. Uninstalling CADFinder leaves them "
+         "there, so reinstalling keeps them."),
     ]
     for title, text in items:
         c.setFont(BOLD, 10.5)
@@ -634,7 +612,7 @@ def page_support(c: canvas.Canvas) -> None:
         ty -= 6.2 * MM
 
     y -= card_h + 12 * MM
-    y = para(c, "The same details are on the Contact & support page inside the app.",
+    y = para(c, "The same details are at the bottom of the Help page inside the app.",
              MARGIN, y, w, size=10.5, color=SOFT)
     y -= 6 * MM
     image_box(c, ASSETS / "app_contact.png", MARGIN, y, w * 0.62)
@@ -682,9 +660,13 @@ if __name__ == "__main__":
 #   $ python 00_exe_app/03_exe/make_guide.py
 #
 # KNOWN LIMITATIONS / TODO:
+#   - [ ] Installer pictures: compile installer.iss under another AppId with
+#         DisableDirPage=no and a neutral /DIR, or an installed CADFinder hides
+#         the first pages and the user name shows. Install nothing.
 #   - [ ] Callout positions are fractions of each screenshot, so re-shooting a
 #         screen with a different layout means nudging them.
 #
 # CHANGELOG:
 #   2026-11-27  Initial implementation
+#   2026-12-31  1.5.0: new screens and wording; one PDF per release
 # ==============================================================================
